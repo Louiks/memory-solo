@@ -57,14 +57,14 @@ describe('PlayScreen versus mode', () => {
     render(<PlayScreen initialVersus />);
     expect(screen.getByRole('status', { name: 'Ty 0 : 0 Komputer' })).toBeInTheDocument();
     expect(screen.getByText('Ty 0')).toHaveAttribute('aria-current', 'true');
-    expect(screen.getByText('0 Komputer')).not.toHaveAttribute('aria-current');
+    expect(screen.getByText('0', { selector: '.hud__player--bot' })).not.toHaveAttribute('aria-current');
   });
 
   it('locks the table on the computer turn and the computer flips with delays', async () => {
     const user = setup();
     render(<PlayScreen initialVersus />);
     await humanMismatch(user);
-    expect(screen.getByText('0 Komputer')).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByText('0', { selector: '.hud__player--bot' })).toHaveAttribute('aria-current', 'true');
     advance(900); // mismatch delay, cards flip back
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(12);
     expect(cardButtons().every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
@@ -105,6 +105,10 @@ describe('PlayScreen versus mode', () => {
     advance(900);
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     unmount();
+    // jsdom's own focus-fixup frame timer (16 ms, scheduled when the focused button leaves the DOM) runs on the faked
+    // setTimeout too and is still pending here. Flush it (shorter than every game timer: 250/700/900 ms), then only
+    // the game's own timers could be left.
+    advance(50);
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -131,6 +135,10 @@ describe('PlayScreen versus mode', () => {
     await user.click(screen.getByRole('button', { name: 'Menu główne' }));
     expect(onMenu).toHaveBeenCalled();
     unmount();
+    // jsdom's own focus-fixup frame timer (16 ms, scheduled when the focused button leaves the DOM) runs on the faked
+    // setTimeout too and is still pending here. Flush it (shorter than every game timer: 250/700/900 ms), then only
+    // the game's own timers could be left.
+    advance(50);
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -180,12 +188,12 @@ describe('PlayScreen game menu', () => {
     render(<PlayScreen />);
     click(screen.getAllByRole('button', { name: 'Zakryta karta' })[0]!);
     advance(3000);
-    expect(screen.getByText('Czas: 0:03')).toBeInTheDocument();
+    expect(screen.getByLabelText('Czas: 0:03')).toBeInTheDocument();
     click(screen.getByRole('button', { name: 'Menu' }));
     advance(60_000);
     click(screen.getByRole('button', { name: 'Wznów grę' }));
     advance(1000);
-    expect(screen.getByText('Czas: 0:04')).toBeInTheDocument();
+    expect(screen.getByLabelText('Czas: 0:04')).toBeInTheDocument();
   });
 
   it('pauses the computer in versus and resumes it afterwards', () => {

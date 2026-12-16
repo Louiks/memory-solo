@@ -45,7 +45,7 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
   return (
     <main className="screen">
       <header className="hud">
-        <span className="hud__level">{texts.difficulty[difficulty]}</span>
+        <span className="hud__level sr-only">{texts.difficulty[difficulty]}</span>
         {state.versus ? (
           <span className="hud__score" role="status" aria-label={texts.versus.score(state.pairs[0], state.pairs[1])}>
             <span className={`hud__player hud__player--you${state.currentPlayer === 0 ? ' hud__player--active' : ''}`} aria-current={state.currentPlayer === 0 ? 'true' : undefined}>
@@ -53,13 +53,13 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
             </span>
             {' : '}
             <span className={`hud__player hud__player--bot${state.currentPlayer === 1 ? ' hud__player--active' : ''}`} aria-current={state.currentPlayer === 1 ? 'true' : undefined}>
-              {state.pairs[1]} {texts.versus.computer}
+              {state.pairs[1]} <span aria-hidden="true">{texts.versus.computerIcon}</span>
             </span>
           </span>
         ) : (
           <span className="hud__stat">{texts.hud.moves}: {state.moves}</span>
         )}
-        <span className="hud__stat">{texts.hud.time}: {formatTime(elapsed)}</span>
+        <span className="hud__stat" aria-label={`${texts.hud.time}: ${formatTime(elapsed)}`}><span aria-hidden="true">{texts.hud.timeIcon} {formatTime(elapsed)}</span></span>
         <SoundToggle />
         <button type="button" className="hud__menu" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>{texts.gameMenu.open}</button>
       </header>

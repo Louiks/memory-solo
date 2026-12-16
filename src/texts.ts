@@ -12,6 +12,7 @@ export const texts = {
   hud: {
     moves: 'Ruchy',
     time: 'Czas',
+    timeIcon: '⏱',
   },
   mode: {
     label: 'Tryb gry',
@@ -21,6 +22,7 @@ export const texts = {
   versus: {
     you: 'Ty',
     computer: 'Komputer',
+    computerIcon: '🤖',
     yourTurn: 'Twój ruch',
     computerTurn: 'Ruch komputera',
     score: (you: number, computer: number) => `Ty ${you} : ${computer} Komputer`,
