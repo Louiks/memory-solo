@@ -3,11 +3,11 @@
 html, body, #root { height: 100%; margin: 0; }
 body { font-family: system-ui, sans-serif; background: var(--wood); color: var(--cream); overscroll-behavior: none; touch-action: manipulation; }
 .screen { height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-.hud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; background: repeating-linear-gradient(90deg, #6b4423 0 14px, #5e3b1e 14px 16px); font-size: 14px; }
+.hud { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px 10px; padding: 8px 10px; white-space: nowrap; background: repeating-linear-gradient(90deg, #6b4423 0 14px, #5e3b1e 14px 16px); font-size: 14px; }
 .hud__level { display: flex; align-items: center; gap: 6px; }
 .hud__stat { font-variant-numeric: tabular-nums; }
 .hud__new { margin-left: auto; }
-.hud button, .win button { font: inherit; padding: 10px 14px; min-height: 44px; border-radius: 8px; border: 0; background: var(--cream); color: #3a2a14; }
+.hud button, .win button { font: inherit; padding: 10px 12px; min-height: 44px; border-radius: 8px; border: 0; background: var(--cream); color: #3a2a14; }
 .table { position: relative; flex: 1; min-height: 0; overflow: hidden; background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 100%); box-shadow: inset 0 0 40px rgba(0,0,0,.5); }
 .win { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(0,0,0,.7); text-align: center; padding: 24px; }
 
@@ -29,11 +29,13 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
 /* Cards: .card (position, scatter rotation, deal-in) > .card__body (shake/pulse) > .card__inner (3D flip) > back + face. */
 .card { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; perspective: 700px; font-family: inherit; animation: deal .55s cubic-bezier(.2,.8,.3,1) calc(var(--i, 0) * 45ms) backwards; }
 .card:disabled { cursor: default; }
+/* Face-up cards are disabled buttons; in color-scheme: dark the UA greys disabled text to rgba(255,255,255,.3). Force ink. */
+.card, .card:disabled { color: #3a2a14; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; opacity: 1; }
 .card__body, .card__inner { position: absolute; inset: 0; display: block; }
 .card__inner { transform-style: preserve-3d; transition: transform .42s cubic-bezier(.3,.7,.3,1); }
 .card--up .card__inner, .card--matched .card__inner { transform: rotateY(180deg); }
 .card__back, .card__face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10%/7%; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 1px 3px 5px rgba(0,0,0,.45), 0 0 1px rgba(0,0,0,.6); }
-.card__face { background: linear-gradient(160deg, #fffdf4, var(--cream) 60%, #efe3c2); border: 2px solid #d8c9a3; transform: rotateY(180deg); line-height: 1; }
+.card__face { background: linear-gradient(160deg, #fffdf4, var(--cream) 60%, #efe3c2); border: 2px solid #d8c9a3; transform: rotateY(180deg); line-height: 1; color: #3a2a14; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 /* Original back: navy field, diamond lattice, cream frame and a gold medallion. */
 .card__back {
   border: 3px solid var(--cream);
@@ -44,7 +46,9 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
     linear-gradient(160deg, #27407a, #162448);
 }
 .card__back::before { content: ''; position: absolute; inset: 7%; border: 1.5px solid rgba(241,199,91,.8); border-radius: 8%/6%; }
-.card--matched .card__body { opacity: .55; animation: pulse .5s ease-out; }
+.card--matched .card__body { animation: pulse .5s ease-out; }
+.card--matched .card__face { border-color: #ffd54a; box-shadow: 0 0 0 2px #ffd54a, 0 0 10px 2px rgba(255,213,74,.75), 1px 3px 5px rgba(0,0,0,.45); }
+.card__check { position: absolute; top: 4%; right: 6%; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; background: #2e9d57; color: #fff; font: 700 .4em/1 system-ui, sans-serif; }
 .card--matched .card__body::after { content: ''; position: absolute; inset: -2px; border-radius: 10%/7%; box-shadow: 0 0 14px 4px rgba(255,224,130,.9); opacity: 0; animation: glow .6s ease-out; pointer-events: none; }
 .card--shake .card__body { animation: shake .4s ease-in-out .4s; }
 @keyframes deal { from { translate: var(--dx, 0) var(--dy, 0); opacity: 0; } 15% { opacity: 1; } }

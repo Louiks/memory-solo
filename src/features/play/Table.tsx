@@ -70,7 +70,10 @@ export function Table({ cards, seed, onFlip }: TableProps) {
               <span className="card__body">
                 <span className="card__inner">
                   <span className="card__back" aria-hidden="true" />
-                  <span className="card__face">{faceUp ? card.symbol : ''}</span>
+                  <span className="card__face">
+                    {faceUp ? card.symbol : ''}
+                    {card.status === 'matched' && <span className="card__check" aria-hidden="true">✓</span>}
+                  </span>
                 </span>
               </span>
             </button>

@@ -36,7 +36,7 @@ export function PlayScreen({ initialDifficulty, onMenu }: Props = {}) {
         <span className="hud__stat">{texts.hud.moves}: {state.moves}</span>
         <span className="hud__stat">{texts.hud.time}: {formatTime(elapsed)}</span>
         <SoundToggle />
-        <button type="button" className="hud__new" onClick={() => start(difficulty)}>{texts.newGame}</button>
+        <button type="button" className="hud__new" aria-label={texts.newGame} title={texts.newGame} onClick={() => start(difficulty)}>↻</button>
       </header>
       <Table cards={state.cards} seed={seed} onFlip={flip} />
       {state.phase === 'won' && (

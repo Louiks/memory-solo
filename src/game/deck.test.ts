@@ -6,6 +6,9 @@ describe('deck', () => {
     expect(new Set(SYMBOLS).size).toBe(SYMBOLS.length);
     expect(SYMBOLS.length).toBeGreaterThanOrEqual(15);
   });
+  it('uses only long-supported emoji (nothing from Symbols and Pictographs Extended-A)', () => {
+    for (const s of SYMBOLS) for (const ch of s) expect(ch.codePointAt(0)!).not.toBeGreaterThanOrEqual(0x1fa70);
+  });
   it('difficulties are 6/8/10/15 pairs', () => {
     expect(DIFFICULTIES.map((d) => [d.id, d.pairs])).toEqual([
       ['latwy', 6], ['sredni', 8], ['trudny', 10], ['mistrz', 15],

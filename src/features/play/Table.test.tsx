@@ -53,6 +53,7 @@ describe('card visuals in the table', () => {
     await userEvent.click(cards()[1]!); // pair 0
     expect(cards()[0]!.classList.contains('card--matched')).toBe(true);
     expect(cards()[1]!.classList.contains('card--matched')).toBe(true);
+    expect(document.querySelectorAll('.card--matched .card__check')).toHaveLength(2);
     expect(document.querySelector('.card--shake')).toBeNull();
   });
 
