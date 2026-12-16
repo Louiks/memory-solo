@@ -85,3 +85,67 @@ describe('gameReducer', () => {
     expect(s).toEqual(initGame(deck));
   });
 });
+
+describe('gameReducer versus mode', () => {
+  const vs = (pairs = 3): GameState => initGame(createDeck(pairs, 1), true);
+
+  it('solo state has no versus and stays on player 0', () => {
+    const s = start();
+    expect(s).toMatchObject({ versus: false, currentPlayer: 0, pairs: [0, 0] });
+  });
+
+  it('versus starts with the human (player 0)', () => {
+    expect(vs()).toMatchObject({ versus: true, currentPlayer: 0, pairs: [0, 0] });
+  });
+
+  it('a found pair scores for the current player, marks the owner and keeps the turn', () => {
+    let s = vs();
+    for (const id of pairOf(s, 0)) s = gameReducer(s, { type: 'flip', cardId: id, now: 1 });
+    expect(s.pairs).toEqual([1, 0]);
+    expect(s.currentPlayer).toBe(0);
+    expect(pairOf(s, 0).every((id) => s.cards[id]?.owner === 0)).toBe(true);
+  });
+
+  it('a mismatch passes the turn and the other player scores next', () => {
+    let s = vs();
+    s = gameReducer(s, { type: 'flip', cardId: pairOf(s, 0)[0] as number, now: 1 });
+    s = gameReducer(s, { type: 'flip', cardId: pairOf(s, 1)[0] as number, now: 2 });
+    expect(s.currentPlayer).toBe(1);
+    s = gameReducer(s, { type: 'hideMismatch' });
+    expect(s.currentPlayer).toBe(1);
+    for (const id of pairOf(s, 2)) s = gameReducer(s, { type: 'flip', cardId: id, now: 3 });
+    expect(s.pairs).toEqual([0, 1]);
+    expect(s.currentPlayer).toBe(1);
+    expect(pairOf(s, 2).every((id) => s.cards[id]?.owner === 1)).toBe(true);
+  });
+
+  it('solo mismatch never changes the player', () => {
+    let s = start();
+    s = gameReducer(s, { type: 'flip', cardId: pairOf(s, 0)[0] as number, now: 1 });
+    s = gameReducer(s, { type: 'flip', cardId: pairOf(s, 1)[0] as number, now: 2 });
+    expect(s.currentPlayer).toBe(0);
+  });
+
+  it('records every card that was ever face up, in order, without duplicates', () => {
+    let s = vs();
+    const [a, b] = [pairOf(s, 0)[0] as number, pairOf(s, 1)[0] as number];
+    s = gameReducer(s, { type: 'flip', cardId: a, now: 1 });
+    s = gameReducer(s, { type: 'flip', cardId: b, now: 2 });
+    s = gameReducer(s, { type: 'hideMismatch' });
+    s = gameReducer(s, { type: 'flip', cardId: a, now: 3 });
+    expect(s.seen).toEqual([a, b]);
+  });
+
+  it('restart can switch the mode', () => {
+    const deck = createDeck(3, 2);
+    expect(gameReducer(start(), { type: 'restart', deck, versus: true }).versus).toBe(true);
+    expect(gameReducer(vs(), { type: 'restart', deck }).versus).toBe(false);
+  });
+
+  it('ends when all pairs are taken', () => {
+    let s = vs(2);
+    for (let p = 0; p < 2; p++) for (const id of pairOf(s, p)) s = gameReducer(s, { type: 'flip', cardId: id, now: 1 });
+    expect(s.phase).toBe('won');
+    expect(s.pairs).toEqual([2, 0]);
+  });
+});

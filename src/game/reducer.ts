@@ -7,7 +7,12 @@ export type CardStatus = 'down' | 'up' | 'matched';
 
 export interface CardState extends Card {
   status: CardStatus;
+  /** Player who took the pair (set when matched). */
+  owner?: Player;
 }
+
+/** 0 = human, 1 = computer (versus mode). */
+export type Player = 0 | 1;
 
 export type GamePhase = 'idle' | 'playing' | 'won';
 
@@ -23,14 +28,21 @@ export interface GameState {
   finishedAt: number | null;
   /** Ids of two face-up non-matching cards waiting to be hidden; board is locked meanwhile. */
   pendingMismatch: [number, number] | null;
+  /** True when playing against the computer. */
+  versus: boolean;
+  currentPlayer: Player;
+  /** Pairs taken per player. */
+  pairs: [number, number];
+  /** Ids of every card that has ever been face up, in order of first reveal. */
+  seen: number[];
 }
 
 export type GameAction =
   | { type: 'flip'; cardId: number; now: number }
   | { type: 'hideMismatch' }
-  | { type: 'restart'; deck: Card[] };
+  | { type: 'restart'; deck: Card[]; versus?: boolean };
 
-export function initGame(deck: Card[]): GameState {
+export function initGame(deck: Card[], versus = false): GameState {
   return {
     cards: deck.map((c) => ({ ...c, status: 'down' })),
     moves: 0,
@@ -40,6 +52,10 @@ export function initGame(deck: Card[]): GameState {
     startedAt: null,
     finishedAt: null,
     pendingMismatch: null,
+    versus,
+    currentPlayer: 0,
+    pairs: [0, 0],
+    seen: [],
   };
 }
 
@@ -52,7 +68,7 @@ export function elapsedMs(state: GameState, now: number): number {
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'restart':
-      return initGame(action.deck);
+      return initGame(action.deck, action.versus ?? false);
     case 'hideMismatch': {
       if (!state.pendingMismatch) return state;
       const hide = new Set(state.pendingMismatch);
@@ -70,24 +86,29 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const startedAt = state.startedAt ?? action.now;
       const up = state.cards.filter((c) => c.status === 'up');
       const cards = state.cards.map((c) => (c.id === card.id ? { ...c, status: 'up' as const } : c));
-      const base = { ...state, startedAt, phase: 'playing' as const, cards };
+      const seen = state.seen.includes(card.id) ? state.seen : [...state.seen, card.id];
+      const base = { ...state, startedAt, phase: 'playing' as const, cards, seen };
 
       const first = up[0];
       if (!first) return base;
 
       const moves = state.moves + 1;
       if (first.pairId !== card.pairId) {
-        return { ...base, moves, pendingMismatch: [first.id, card.id] };
+        const currentPlayer: Player = state.versus ? (state.currentPlayer === 0 ? 1 : 0) : state.currentPlayer;
+        return { ...base, moves, currentPlayer, pendingMismatch: [first.id, card.id] };
       }
       const matchedPairs = state.matchedPairs + 1;
       const won = matchedPairs === state.totalPairs;
+      const pairs: [number, number] = [...state.pairs];
+      pairs[state.currentPlayer] += 1;
       return {
         ...base,
         moves,
         matchedPairs,
+        pairs,
         phase: won ? 'won' : 'playing',
         finishedAt: won ? action.now : null,
-        cards: cards.map((c) => (c.pairId === card.pairId ? { ...c, status: 'matched' as const } : c)),
+        cards: cards.map((c) => (c.pairId === card.pairId ? { ...c, status: 'matched' as const, owner: state.currentPlayer } : c)),
       };
     }
   }
