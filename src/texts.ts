@@ -50,6 +50,7 @@ export const texts = {
     turnOff: 'Wyłącz dźwięk',
   },
   cardBack: 'Zakryta karta',
+  photoName: (n: number) => `zdjęcie ${n}`,
   cardFace: (symbol: string) => `Karta ${symbol}`,
   cardMatched: (symbol: string) => `Dobrana karta ${symbol}`,
   tableLabel: 'Stół z kartami',

@@ -66,3 +66,17 @@ describe('card visuals in the table', () => {
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(10);
   });
 });
+
+describe('scrollable table', () => {
+  it('keeps small levels on the screen and scrolls big decks with a hint at the bottom edge', () => {
+    const { unmount } = render(<PlayScreen initialDifficulty="latwy" />);
+    expect(parseFloat(document.querySelector<HTMLElement>('.table__field')!.style.height)).toBe(560);
+    expect(document.querySelector('.table__more')).toBeNull();
+    unmount();
+
+    render(<PlayScreen initialDifficulty="ekspert" />);
+    expect(parseFloat(document.querySelector<HTMLElement>('.table__field')!.style.height)).toBeGreaterThan(560);
+    expect(document.querySelector('.table__more')).not.toBeNull();
+    expect(document.querySelectorAll('.card')).toHaveLength(70);
+  });
+});
