@@ -68,8 +68,11 @@ export function initGame(deck: Card[], versus = false): GameState {
 }
 
 /**
- * True when a mismatched turn missed a sure pair: the partner of the first OR of the second card was already seen
- * (before this turn's flips) and is still unmatched. Counts at most once per turn.
+ * True when a human mismatched turn missed a sure pair. `seenBefore` is the seen state from before this turn's flips.
+ * Counts at most once per turn, when either:
+ * (a) the first card's partner was seen before and is still unmatched, or
+ * (b) the second card itself was seen before AND its partner was seen before (both unmatched): a fully known pair.
+ * A new second card whose partner is known is bad luck, not a mistake.
  */
 export function isMissedPair(seenBefore: readonly number[], cards: readonly CardState[], first: CardState, second: CardState): boolean {
   if (first.pairId === second.pairId) return false;
@@ -77,7 +80,7 @@ export function isMissedPair(seenBefore: readonly number[], cards: readonly Card
     const partner = cards.find((c) => c.pairId === card.pairId && c.id !== card.id);
     return partner !== undefined && partner.status !== 'matched' && seenBefore.includes(partner.id);
   };
-  return partnerSeen(first) || partnerSeen(second);
+  return partnerSeen(first) || (seenBefore.includes(second.id) && partnerSeen(second));
 }
 
 /** Unmatched cards that are in `seen`: how many cards the perfect-memory computer remembers. */

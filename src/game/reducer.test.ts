@@ -168,9 +168,9 @@ describe('missed pairs', () => {
     const [a1, a2] = p(s0, 0);
     const [b1] = p(s0, 1);
     const [c1] = p(s0, 2);
-    // a1,b1 seen; c1,a2 seen (a2's partner a1 is seen but a2 is flipped second); now a1 first, c1 second: partner a2 seen -> missed
-    expect(run(s0, [a1, b1, c1, a2]).missed).toBe(1); // second card a2: its partner a1 was seen (rule b)
-    expect(run(s0, [a1, b1, c1, a2, a1, c1]).missed).toBe(2);
+    // a1,b1 seen; c1,a2 seen (a2 itself was new: bad luck, 0); now a1 first, c1 second: partner a2 seen -> missed
+    expect(run(s0, [a1, b1, c1, a2]).missed).toBe(0);
+    expect(run(s0, [a1, b1, c1, a2, a1, c1]).missed).toBe(1);
   });
 
   it('unseen match counts 0', () => {
@@ -236,12 +236,19 @@ describe('missed pairs', () => {
       expect(run(s1, [A[0], B[1]]).missed).toBe(s1.missed + 1);
     });
 
-    it('only the second card partner seen (second itself unseen) counts +1', () => {
+    it('bad luck: new first card, new second card whose partner is known counts 0', () => {
+      const { s0, A, B, C } = setup();
+      const s1 = run(s0, [B[0], A[0]]); // B1 known, A1 known; C unseen
+      expect(s1.seen).not.toContain(B[1]);
+      expect(run(s1, [C[0], B[1]]).missed).toBe(s1.missed);
+    });
+
+    it('only the second card partner seen (second itself unseen) counts 0', () => {
       const { s0, A, B, C } = setup();
       const s1 = run(s0, [B[0], A[0]]); // B1 seen, B2 not
       expect(s1.missed).toBe(0);
       expect(s1.seen).not.toContain(B[1]);
-      expect(run(s1, [C[0], B[1]]).missed).toBe(1);
+      expect(run(s1, [C[0], B[1]]).missed).toBe(0);
     });
 
     it('first card partner seen still counts', () => {
