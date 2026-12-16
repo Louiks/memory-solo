@@ -3,6 +3,7 @@ import type { DifficultyId } from '../../game/types';
 import { loadScores, recordResult, saveScores } from '../scores/scores';
 import { texts } from '../../texts';
 import { formatTime } from './format';
+import { loadTally, outcomeOf, recordOutcome, saveTally } from '../versus/versus';
 import { SoundToggle } from '../sound/SoundToggle';
 import { useGameSounds } from '../sound/store';
 import { Table } from './Table';
@@ -11,16 +12,22 @@ import { WinOverlay } from './WinOverlay';
 
 interface Props {
   initialDifficulty?: DifficultyId;
+  /** Play against the computer. */
+  initialVersus?: boolean;
   onMenu?: () => void;
 }
 
-export function PlayScreen({ initialDifficulty, onMenu }: Props = {}) {
-  const { state, seed, difficulty, elapsed, flip, start } = useGame(initialDifficulty);
+export function PlayScreen({ initialDifficulty, initialVersus = false, onMenu }: Props = {}) {
+  const { state, seed, difficulty, elapsed, flip, start, locked } = useGame(initialDifficulty, initialVersus);
   const [isRecord, setIsRecord] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync flag with game phase after persisting
     if (state.phase !== 'won') return setIsRecord(false);
+    if (state.versus) {
+      saveTally(undefined, recordOutcome(loadTally(), difficulty, outcomeOf(state.pairs)));
+      return setIsRecord(false);
+    }
     const r = recordResult(loadScores(), difficulty, { moves: state.moves, timeMs: Math.max(1, Math.round(elapsed)) });
     if (r.isRecord) saveScores(undefined, r.scores);
     setIsRecord(r.isRecord);
@@ -33,17 +40,30 @@ export function PlayScreen({ initialDifficulty, onMenu }: Props = {}) {
       <header className="hud">
         {onMenu && <button type="button" className="hud__menu" onClick={onMenu}>{texts.menu.backToMenu}</button>}
         <span className="hud__level">{texts.difficulty[difficulty]}</span>
-        <span className="hud__stat">{texts.hud.moves}: {state.moves}</span>
+        {state.versus ? (
+          <span className="hud__score" role="status" aria-label={texts.versus.score(state.pairs[0], state.pairs[1])}>
+            <span className={`hud__player hud__player--you${state.currentPlayer === 0 ? ' hud__player--active' : ''}`} aria-current={state.currentPlayer === 0 ? 'true' : undefined}>
+              {texts.versus.you} {state.pairs[0]}
+            </span>
+            {' : '}
+            <span className={`hud__player hud__player--bot${state.currentPlayer === 1 ? ' hud__player--active' : ''}`} aria-current={state.currentPlayer === 1 ? 'true' : undefined}>
+              {state.pairs[1]} {texts.versus.computer}
+            </span>
+          </span>
+        ) : (
+          <span className="hud__stat">{texts.hud.moves}: {state.moves}</span>
+        )}
         <span className="hud__stat">{texts.hud.time}: {formatTime(elapsed)}</span>
         <SoundToggle />
         <button type="button" className="hud__new" aria-label={texts.newGame} title={texts.newGame} onClick={() => start(difficulty)}>↻</button>
       </header>
-      <Table cards={state.cards} seed={seed} onFlip={flip} />
+      <Table cards={state.cards} seed={seed} onFlip={flip} locked={locked} />
       {state.phase === 'won' && (
         <WinOverlay
           moves={state.moves}
           time={formatTime(elapsed)}
           isRecord={isRecord}
+          versus={state.versus ? { outcome: outcomeOf(state.pairs), pairs: state.pairs } : undefined}
           onAgain={() => start(difficulty)}
           onMenu={onMenu ?? (() => start(difficulty))}
         />

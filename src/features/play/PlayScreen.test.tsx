@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PlayScreen } from './PlayScreen';
+import { createDeck } from '../../game/deck';
 
 class RO {
   constructor(private cb: () => void) {}
@@ -24,5 +25,120 @@ describe('PlayScreen', () => {
     await userEvent.click(cards[0]!);
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(11);
     expect(screen.getByText(/Ruchy: 0/)).toBeInTheDocument();
+  });
+});
+
+describe('PlayScreen versus mode', () => {
+  const SEED = Math.floor(0.1 * 2 ** 32);
+  const deck = createDeck(6, SEED);
+  const idsOf = (pairId: number) => deck.filter((c) => c.pairId === pairId).map((c) => c.id);
+  const cardButtons = () => screen.getAllByRole('button', { name: /^(Zakryta karta|Karta |Dobrana karta )/ });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const setup = () => ({ click: async (el: HTMLElement) => void act(() => fireEvent.click(el)) });
+  const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+
+  /** The human flips two different pairs: mismatch, the turn passes to the computer. */
+  async function humanMismatch(user: ReturnType<typeof setup>) {
+    const [a, b] = [idsOf(0)[0]!, idsOf(1)[0]!];
+    await user.click(cardButtons()[a]!);
+    await user.click(cardButtons()[b]!);
+  }
+
+  it('shows both scores with the human active first', () => {
+    render(<PlayScreen initialVersus />);
+    expect(screen.getByRole('status', { name: 'Ty 0 : 0 Komputer' })).toBeInTheDocument();
+    expect(screen.getByText('Ty 0')).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByText('0 Komputer')).not.toHaveAttribute('aria-current');
+  });
+
+  it('locks the table on the computer turn and the computer flips with delays', async () => {
+    const user = setup();
+    render(<PlayScreen initialVersus />);
+    await humanMismatch(user);
+    expect(screen.getByText('0 Komputer')).toHaveAttribute('aria-current', 'true');
+    advance(900); // mismatch delay, cards flip back
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(12);
+    expect(cardButtons().every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+    advance(699);
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(12);
+    advance(1);
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(11);
+    advance(700);
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' }).length).toBeLessThanOrEqual(10);
+  });
+
+  it('ignores human taps while the computer is playing', async () => {
+    const user = setup();
+    render(<PlayScreen initialVersus />);
+    await humanMismatch(user);
+    advance(900);
+    const target = cardButtons()[idsOf(2)[0]!]!;
+    await user.click(target);
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(12);
+  });
+
+  it('plays the computer through to a result and returns the turn to the human', async () => {
+    const user = setup();
+    render(<PlayScreen initialVersus />);
+    await humanMismatch(user);
+    for (let i = 0; i < 400 && !screen.queryByRole('dialog'); i++) {
+      advance(700);
+      const you = screen.queryByText(/^Ty \d+$/);
+      if (you?.getAttribute('aria-current') === 'true' && !screen.queryByRole('dialog')) break;
+    }
+    expect(screen.getByText(/^Ty \d+$/)).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('clears the bot timers when the screen unmounts mid computer turn', async () => {
+    const user = setup();
+    const { unmount } = render(<PlayScreen initialVersus />);
+    await humanMismatch(user);
+    advance(900);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('restart mid computer turn cancels it and hands the move back to the human', async () => {
+    const user = setup();
+    render(<PlayScreen initialVersus />);
+    await humanMismatch(user);
+    advance(900);
+    await user.click(screen.getByRole('button', { name: 'Nowa gra' }));
+    expect(screen.getByText('Ty 0')).toHaveAttribute('aria-current', 'true');
+    advance(5000);
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(12);
+    await user.click(cardButtons()[0]!);
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(11);
+  });
+
+  it('leaving for the menu mid computer turn stops the computer', async () => {
+    const user = setup();
+    const onMenu = vi.fn();
+    const { unmount } = render(<PlayScreen initialVersus onMenu={onMenu} />);
+    await humanMismatch(user);
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(onMenu).toHaveBeenCalled();
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('human sweep wins: overlay with score, tally saved, no solo record', async () => {
+    localStorage.clear();
+    const user = setup();
+    render(<PlayScreen initialVersus />);
+    for (let p = 0; p < 6; p++) for (const id of idsOf(p)) await user.click(cardButtons()[id]!);
+    expect(screen.getByRole('dialog', { name: 'Wygrałeś!' })).toHaveTextContent('Wynik: Ty 6 : 0 Komputer.');
+    expect(JSON.parse(localStorage.getItem('memory.tally.v1')!).tally.latwy).toEqual({ win: 1, loss: 0, draw: 0 });
+    expect(localStorage.getItem('memory.scores.v1')).toBeNull();
   });
 });

@@ -17,6 +17,10 @@ const RECIPES: Record<SoundEvent, Note[]> = {
     { freq: 660, at: 0, dur: 0.12, type: 'sine', gain: 0.18 },
     { freq: 990, at: 0.09, dur: 0.18, type: 'sine', gain: 0.18 },
   ],
+  botMatch: [
+    { freq: 392, at: 0, dur: 0.12, type: 'square', gain: 0.07 },
+    { freq: 587, at: 0.09, dur: 0.18, type: 'square', gain: 0.07 },
+  ],
   mismatch: [{ freq: 220, slideTo: 140, at: 0.05, dur: 0.22, type: 'sawtooth', gain: 0.07 }],
   win: [523, 659, 784, 1047].map((freq, i) => ({ freq, at: i * 0.13, dur: i === 3 ? 0.5 : 0.18, type: 'triangle' as const, gain: 0.2 })),
 };

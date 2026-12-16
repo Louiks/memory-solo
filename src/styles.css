@@ -61,3 +61,11 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
   .card__inner { transition: none; }
 }
 .hud__sound { line-height: 1; }
+.hud__score { font-weight: 700; font-variant-numeric: tabular-nums; }
+.hud__player { padding: 4px 8px; border-radius: 999px; border: 2px solid transparent; }
+.hud__player--active { background: #fff1b8; color: #3a2a14; border-color: #ffd54a; box-shadow: 0 0 8px rgba(255,213,74,.8); }
+.card--owner-0 .card__check { background: #2e9d57; }
+.card--owner-1 .card__check { background: #d64545; }
+.menu__modes { display: flex; gap: 8px; width: min(100%, 420px); }
+.menu__mode { flex: 1; min-height: 48px; border-radius: 14px; border: 3px solid transparent; background: var(--cream); color: #3a2a14; font: inherit; font-weight: 700; cursor: pointer; }
+.menu__mode--active { border-color: #ffd54a; background: #fff1b8; }

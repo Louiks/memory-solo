@@ -9,9 +9,11 @@ interface TableProps {
   /** Seed for the scatter; change it for a new deal. */
   seed: number;
   onFlip: (cardId: number) => void;
+  /** Table is not tappable (computer's turn). */
+  locked?: boolean;
 }
 
-export function Table({ cards, seed, onFlip }: TableProps) {
+export function Table({ cards, seed, onFlip, locked = false }: TableProps) {
   const [ref, size] = useElementSize<HTMLDivElement>();
   const count = cards.length;
   const dealKey = `${seed}:${count}`;
@@ -41,7 +43,7 @@ export function Table({ cards, seed, onFlip }: TableProps) {
           const { cardWidth, cardHeight } = layout.result;
           const faceUp = card.status !== 'down';
           const label = card.status === 'matched' ? texts.cardMatched(card.symbol) : faceUp ? texts.cardFace(card.symbol) : texts.cardBack;
-          const cls = cardClassName(card.status, mismatching);
+          const cls = cardClassName(card.status, mismatching, card.owner);
           // Deal-in: every card starts at the deck (bottom centre of the table) and slides to its spot.
           const dx = size.width / 2 - cardWidth / 2 - p.left;
           const dy = size.height - cardHeight * 1.2 - p.top;
@@ -64,7 +66,7 @@ export function Table({ cards, seed, onFlip }: TableProps) {
                 } as CSSProperties
               }
               aria-label={label}
-              disabled={card.status !== 'down'}
+              disabled={locked || card.status !== 'down'}
               onClick={() => onFlip(card.id)}
             >
               <span className="card__body">
@@ -84,6 +86,13 @@ export function Table({ cards, seed, onFlip }: TableProps) {
 }
 
 /** Pure: CSS classes of a card for its status (exported for tests). */
-export function cardClassName(status: CardState['status'], mismatching: boolean): string {
-  return ['card', `card--${status}`, status === 'up' && mismatching ? 'card--shake' : ''].filter(Boolean).join(' ');
+export function cardClassName(status: CardState['status'], mismatching: boolean, owner?: 0 | 1): string {
+  return [
+    'card',
+    `card--${status}`,
+    status === 'up' && mismatching ? 'card--shake' : '',
+    status === 'matched' && owner !== undefined ? `card--owner-${owner}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }

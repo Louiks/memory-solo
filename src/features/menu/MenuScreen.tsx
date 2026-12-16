@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DIFFICULTIES, type DifficultyId } from '../../game/types';
 import { formatTime } from '../play/format';
 import { loadLastDifficulty, loadScores, saveLastDifficulty } from '../scores/scores';
+import { loadMode, loadTally, saveMode, type Mode } from '../versus/versus';
 import { texts } from '../../texts';
 
 interface Props {
@@ -11,6 +12,13 @@ interface Props {
 export function MenuScreen({ onPlay }: Props) {
   const [selected, setSelected] = useState<DifficultyId>(() => loadLastDifficulty());
   const [scores] = useState(() => loadScores());
+  const [tally] = useState(() => loadTally());
+  const [mode, setMode] = useState<Mode>(() => loadMode());
+
+  const chooseMode = (m: Mode) => {
+    setMode(m);
+    saveMode(undefined, m);
+  };
 
   const choose = (id: DifficultyId) => {
     setSelected(id);
@@ -21,9 +29,23 @@ export function MenuScreen({ onPlay }: Props) {
     <main className="menu">
       <h1 className="menu__title">{texts.menu.title}</h1>
       <p className="menu__subtitle">{texts.menu.subtitle}</p>
+      <div role="group" aria-label={texts.mode.label} className="menu__modes">
+        {(['solo', 'versus'] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={mode === m}
+            className={`menu__mode${mode === m ? ' menu__mode--active' : ''}`}
+            onClick={() => chooseMode(m)}
+          >
+            {texts.mode[m]}
+          </button>
+        ))}
+      </div>
       <div role="radiogroup" aria-label={texts.menu.pickLevel} className="menu__levels">
         {DIFFICULTIES.map((d) => {
           const best = scores[d.id];
+          const t = tally[d.id];
           const active = d.id === selected;
           return (
             <button
@@ -37,7 +59,11 @@ export function MenuScreen({ onPlay }: Props) {
               <span className="level__name">{texts.difficulty[d.id]}</span>
               <span className="level__pairs">{texts.menu.pairs(d.pairs)}</span>
               <span className="level__best">
-                {texts.menu.best(best?.moves, best?.timeMs !== undefined ? formatTime(best.timeMs) : undefined)}
+                {mode === 'versus'
+                  ? t
+                    ? texts.versus.tally(t.win, t.loss, t.draw)
+                    : texts.versus.tallyEmpty
+                  : texts.menu.best(best?.moves, best?.timeMs !== undefined ? formatTime(best.timeMs) : undefined)}
               </span>
             </button>
           );

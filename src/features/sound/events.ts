@@ -1,6 +1,6 @@
 import type { GameState } from '../../game/reducer';
 
-export type SoundEvent = 'flip' | 'match' | 'mismatch' | 'win';
+export type SoundEvent = 'flip' | 'match' | 'mismatch' | 'win' | 'botMatch';
 
 const upCount = (s: GameState) => s.cards.filter((c) => c.status === 'up').length;
 
@@ -10,7 +10,7 @@ export function soundEvents(prev: GameState, next: GameState): SoundEvent[] {
   const out: SoundEvent[] = [];
   const flipped = next.moves > prev.moves || upCount(next) > upCount(prev) || next.matchedPairs > prev.matchedPairs;
   if (flipped) out.push('flip');
-  if (next.matchedPairs > prev.matchedPairs) out.push(next.phase === 'won' && prev.phase !== 'won' ? 'win' : 'match');
+  if (next.matchedPairs > prev.matchedPairs) out.push(next.phase === 'won' && prev.phase !== 'won' ? 'win' : prev.versus && prev.currentPlayer === 1 ? 'botMatch' : 'match');
   else if (!prev.pendingMismatch && next.pendingMismatch) out.push('mismatch');
   return out;
 }

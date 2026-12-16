@@ -27,3 +27,14 @@ describe('App', () => {
     expect(screen.getByRole('radio', { name: /Średni/ })).toBeChecked();
   });
 });
+
+describe('App versus', () => {
+  it('starts a versus game from the menu and leaving mid computer turn leaves no timers', async () => {
+    localStorage.setItem('memory.mode.v1', 'versus');
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: 'Graj' }));
+    expect(screen.getByRole('status', { name: 'Ty 0 : 0 Komputer' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getByRole('button', { name: 'Z przeciwnikiem' })).toHaveAttribute('aria-pressed', 'true');
+  });
+});

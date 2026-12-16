@@ -1,19 +1,25 @@
 import { texts } from '../../texts';
+import type { Outcome } from '../versus/versus';
 
 interface Props {
   moves: number;
   time: string;
   isRecord: boolean;
+  /** Versus mode: result and pairs [you, computer]; solo when omitted. */
+  versus?: { outcome: Outcome; pairs: [number, number] };
   onAgain: () => void;
   onMenu: () => void;
 }
 
-export function WinOverlay({ moves, time, isRecord, onAgain, onMenu }: Props) {
+const TITLES: Record<Outcome, string> = { win: texts.versus.won, loss: texts.versus.lost, draw: texts.versus.draw };
+
+export function WinOverlay({ moves, time, isRecord, versus, onAgain, onMenu }: Props) {
+  const title = versus ? TITLES[versus.outcome] : texts.win.title;
   return (
-    <div className="win" role="dialog" aria-label={texts.win.title}>
-      <h2>{texts.win.title}</h2>
-      {isRecord && <p className="win__record">{texts.win.newRecord}</p>}
-      <p>{texts.win.summary(moves, time)}</p>
+    <div className="win" role="dialog" aria-label={title}>
+      <h2>{title}</h2>
+      {!versus && isRecord && <p className="win__record">{texts.win.newRecord}</p>}
+      <p>{versus ? texts.versus.summary(versus.pairs[0], versus.pairs[1]) : texts.win.summary(moves, time)}</p>
       <div className="win__actions">
         <button type="button" className="win__primary" onClick={onAgain}>{texts.win.playAgain}</button>
         <button type="button" onClick={onMenu}>{texts.win.menu}</button>

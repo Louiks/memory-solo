@@ -24,6 +24,17 @@ describe('soundEvents', () => {
     const s1 = flip(s0, a);
     expect(soundEvents(s1, flip(s1, other(s1, a)))).toEqual(['flip', 'mismatch']);
   });
+  it('distinct botMatch sound when the computer takes a pair, normal match for the human', () => {
+    const s0 = initGame(createDeck(3, 1), true);
+    const a = s0.cards[0]!.id;
+    const s1 = flip(s0, a);
+    expect(soundEvents(s1, flip(s1, partner(s1, a)))).toEqual(['flip', 'match']);
+    const m0 = flip(flip(s0, a), other(s0, a)); // mismatch passes the turn to the computer
+    const m1 = gameReducer(m0, { type: 'hideMismatch' });
+    const b = m1.cards.find((c) => c.status === 'down')!.id;
+    const m2 = flip(m1, b);
+    expect(soundEvents(m2, flip(m2, partner(m2, b)))).toEqual(['flip', 'botMatch']);
+  });
   it('win on the last pair', () => {
     let s = start();
     for (const sym of new Set(s.cards.map((c) => c.symbol))) {

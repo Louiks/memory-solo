@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useReducer, useState } from 'react';
+import { chooseBotFlip } from '../../game/bot';
 import { createDeck } from '../../game/deck';
 import { elapsedMs, gameReducer, initGame, MISMATCH_DELAY_MS } from '../../game/reducer';
 import { getDifficulty, type DifficultyId } from '../../game/types';
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 
+/** Pause before each computer flip (readable pace); a mismatch adds MISMATCH_DELAY_MS on top. */
+export const BOT_FLIP_DELAY_MS = 700;
+
 /** Wires the pure reducer to timers: mismatch flip-back and the running clock. */
-export function useGame(initialDifficulty: DifficultyId = 'latwy') {
+export function useGame(initialDifficulty: DifficultyId = 'latwy', initialVersus = false) {
   const [difficulty, setDifficulty] = useState<DifficultyId>(initialDifficulty);
   const [seed, setSeed] = useState(newSeed);
-  const [state, dispatch] = useReducer(gameReducer, undefined, () => initGame(createDeck(getDifficulty(initialDifficulty).pairs, seed)));
+  const [state, dispatch] = useReducer(gameReducer, undefined, () => initGame(createDeck(getDifficulty(initialDifficulty).pairs, seed), initialVersus));
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -24,14 +28,28 @@ export function useGame(initialDifficulty: DifficultyId = 'latwy') {
     return () => clearInterval(t);
   }, [state.phase]);
 
-  const flip = useCallback((cardId: number) => dispatch({ type: 'flip', cardId, now: Date.now() }), []);
+  // Computer turn: one flip per timer tick; every state change re-arms (or, on restart/unmount, clears) the timer.
+  const botTurn = state.versus && state.currentPlayer === 1 && state.phase !== 'won';
+  useEffect(() => {
+    if (!botTurn || state.pendingMismatch) return;
+    const t = setTimeout(() => dispatch({ type: 'flip', cardId: chooseBotFlip(state, seed), now: Date.now() }), BOT_FLIP_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [botTurn, state, seed]);
+
+  const flip = useCallback(
+    (cardId: number) => {
+      if (botTurn) return;
+      dispatch({ type: 'flip', cardId, now: Date.now() });
+    },
+    [botTurn],
+  );
 
   const start = useCallback((d: DifficultyId) => {
     const s = newSeed();
     setDifficulty(d);
     setSeed(s);
-    dispatch({ type: 'restart', deck: createDeck(getDifficulty(d).pairs, s) });
-  }, []);
+    dispatch({ type: 'restart', deck: createDeck(getDifficulty(d).pairs, s), versus: state.versus });
+  }, [state.versus]);
 
-  return { state, seed, difficulty, elapsed: elapsedMs(state, now), flip, start };
+  return { state, seed, difficulty, elapsed: elapsedMs(state, now), flip, start, locked: botTurn };
 }
