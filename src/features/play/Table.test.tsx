@@ -2,6 +2,13 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PlayScreen } from './PlayScreen';
 import { cardClassName } from './Table';
+import type { Card } from '../../game/types';
+
+// Fixed deck: cards 2k and 2k+1 form pair k, so the outcome of every click is known.
+vi.mock('../../game/deck', () => ({
+  createDeck: (pairs: number): Card[] =>
+    Array.from({ length: pairs * 2 }, (_, i) => ({ id: i, pairId: Math.floor(i / 2), symbol: `S${Math.floor(i / 2)}` })),
+}));
 
 class RO {
   constructor(private cb: () => void) {}
@@ -27,26 +34,34 @@ describe('card classes', () => {
 });
 
 describe('card visuals in the table', () => {
-  it('flips (class change), shakes on mismatch and marks matches', async () => {
-    const { container } = render(<PlayScreen />);
-    const cards = () => [...container.querySelectorAll<HTMLButtonElement>('.card')];
+  const cards = () => [...document.querySelectorAll<HTMLButtonElement>('.card')];
+
+  it('flips a card (class change) without shaking', async () => {
+    render(<PlayScreen />);
     expect(cards()).toHaveLength(12);
     expect(cards().every((c) => c.classList.contains('card--down'))).toBe(true);
-    expect(container.querySelector('.card__back')).not.toBeNull();
+    expect(document.querySelector('.card__back')).not.toBeNull();
 
     await userEvent.click(cards()[0]!);
     expect(cards()[0]!.classList.contains('card--up')).toBe(true);
-    expect(container.querySelector('.card--shake')).toBeNull();
+    expect(document.querySelector('.card--shake')).toBeNull();
+  });
 
-    // Try the other cards until one of them is a mismatch (symbols differ) or a match.
-    await userEvent.click(cards()[1]!);
-    const [a, b] = [cards()[0]!, cards()[1]!];
-    if (a.textContent === b.textContent) {
-      expect(a.classList.contains('card--matched')).toBe(true);
-    } else {
-      expect(a.classList.contains('card--shake')).toBe(true);
-      expect(b.classList.contains('card--shake')).toBe(true);
-      expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(10);
-    }
+  it('marks a matching pair as matched', async () => {
+    render(<PlayScreen />);
+    await userEvent.click(cards()[0]!); // pair 0
+    await userEvent.click(cards()[1]!); // pair 0
+    expect(cards()[0]!.classList.contains('card--matched')).toBe(true);
+    expect(cards()[1]!.classList.contains('card--matched')).toBe(true);
+    expect(document.querySelector('.card--shake')).toBeNull();
+  });
+
+  it('shakes both cards of a mismatch', async () => {
+    render(<PlayScreen />);
+    await userEvent.click(cards()[0]!); // pair 0
+    await userEvent.click(cards()[2]!); // pair 1
+    expect(cards()[0]!.classList.contains('card--shake')).toBe(true);
+    expect(cards()[2]!.classList.contains('card--shake')).toBe(true);
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(10);
   });
 });
