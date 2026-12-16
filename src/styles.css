@@ -96,3 +96,8 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
 .menu__unlock .photos__pw { flex: 1 1 160px; }
 .menu__unlock .photos__msg { flex-basis: 100%; margin: 0; }
 @media (max-width: 380px) { .hud__player { padding: 4px 4px; } .hud button.hud__menu { padding: 10px 8px; } }
+
+.playarea { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.playarea > .tablewrap { flex: 1; }
+.sweep { position: absolute; top: 6px; right: 6px; z-index: 5; font: inherit; font-size: 12px; padding: 4px 10px; min-height: 28px; border-radius: 999px; border: 0; background: rgba(0,0,0,.35); color: rgba(255,255,255,.8); }
+.sweep:hover, .sweep:focus-visible { background: rgba(0,0,0,.55); color: #fff; }

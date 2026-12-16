@@ -1,5 +1,7 @@
+import { chooseBotFlip } from './bot';
 import { createDeck } from './deck';
-import { elapsedMs, gameReducer, initGame, rememberedCards, MISMATCH_DELAY_MS, type GameState } from './reducer';
+import { mulberry32 } from './rng';
+import { botCertainSweep, elapsedMs, gameReducer, initGame, rememberedCards, MISMATCH_DELAY_MS, type GameState } from './reducer';
 
 const start = (pairs = 3): GameState => initGame(createDeck(pairs, 1));
 const pairOf = (s: GameState, pairId: number) => s.cards.filter((c) => c.pairId === pairId).map((c) => c.id);
@@ -336,5 +338,113 @@ describe('rememberedCards after the computer\'s lucky first-sight pair', () => {
     expect(rememberedCards(s)).toBe(0);
     expect(s.rememberedMax).toBe(0);
     expect(s.missed).toBe(0);
+  });
+});
+
+describe('botCertainSweep / finishBotSweep', () => {
+  const vsGame = (pairs: number, seed: number) => initGame(createDeck(pairs, seed), true);
+  const pairIds = (s: GameState, pairId: number) => s.cards.filter((c) => c.pairId === pairId).map((c) => c.id);
+
+  it('is false for solo, on the human turn, when won and with a fully unknown pair', () => {
+    const s = vsGame(3, 1);
+    expect(botCertainSweep({ ...s, currentPlayer: 1 })).toBe(false); // nothing seen
+    const seenAll = s.cards.map((c) => c.id);
+    expect(botCertainSweep({ ...s, currentPlayer: 1, seen: seenAll })).toBe(true);
+    expect(botCertainSweep({ ...s, currentPlayer: 0, seen: seenAll })).toBe(false);
+    expect(botCertainSweep({ ...s, versus: false, currentPlayer: 1, seen: seenAll })).toBe(false);
+    expect(botCertainSweep({ ...s, currentPlayer: 1, seen: seenAll, phase: 'won' })).toBe(false);
+    const oneEach = [0, 1, 2].map((p) => pairIds(s, p)[0]!);
+    expect(botCertainSweep({ ...s, currentPlayer: 1, seen: oneEach })).toBe(true);
+    expect(botCertainSweep({ ...s, currentPlayer: 1, seen: oneEach.slice(0, 2) })).toBe(false);
+  });
+
+  it('a lone face-up card does not vouch for its own pair', () => {
+    const s = vsGame(3, 1);
+    const [a1] = pairIds(s, 0) as [number];
+    const others = [1, 2].map((p) => pairIds(s, p)[0]!);
+    const up = { ...s, currentPlayer: 1 as const, seen: [a1, ...others], cards: s.cards.map((c) => (c.id === a1 ? { ...c, status: 'up' as const } : c)) };
+    expect(botCertainSweep(up)).toBe(false);
+    expect(botCertainSweep({ ...up, seen: [...up.seen, pairIds(s, 0)[1]!] })).toBe(true);
+  });
+
+  it('holds right after a human mismatch hands over the turn', () => {
+    const s = vsGame(2, 3);
+    const a = pairIds(s, 0)[0]!;
+    const b = pairIds(s, 1)[0]!;
+    const mid = gameReducer(gameReducer(s, { type: 'flip', cardId: a, now: 1 }), { type: 'flip', cardId: b, now: 1 });
+    expect(mid.pendingMismatch).not.toBeNull();
+    expect(mid.currentPlayer).toBe(1);
+    expect(botCertainSweep(mid)).toBe(true);
+  });
+
+  it('really clears the board without a mismatch whenever it says true (simulated, many games)', () => {
+    let certain = 0;
+    for (let seed = 1; seed <= 150; seed++) {
+      const pairs = 3 + (seed % 6);
+      let s = vsGame(pairs, seed);
+      const rng = mulberry32(seed);
+      for (let guard = 0; guard < 2000 && s.phase !== 'won'; guard++) {
+        if (s.pendingMismatch) {
+          if (botCertainSweep(s)) {
+            certain++;
+            // play the computer out with its real policy
+            let sim = s;
+            let mismatches = 0;
+            for (let g = 0; g < 500 && sim.phase !== 'won'; g++) {
+              if (sim.pendingMismatch) {
+                mismatches++;
+                sim = gameReducer(sim, { type: 'hideMismatch' });
+              } else sim = gameReducer(sim, { type: 'flip', cardId: chooseBotFlip(sim, seed), now: 9 });
+            }
+            const fast = gameReducer(s, { type: 'finishBotSweep', now: 9 });
+            // the pending human mismatch is the only one allowed
+            expect(mismatches).toBe(1);
+            expect(sim.phase).toBe('won');
+            expect(fast.phase).toBe('won');
+            expect(fast.pairs).toEqual(sim.pairs);
+            expect(fast.matchedPairs).toBe(sim.matchedPairs);
+            expect(fast.moves).toBe(sim.moves);
+            expect(fast.missed).toBe(sim.missed);
+            expect(fast.rememberedMax).toBe(sim.rememberedMax);
+            expect(fast.cards.map((c) => [c.status, c.owner])).toEqual(sim.cards.map((c) => [c.status, c.owner]));
+            break;
+          }
+          s = gameReducer(s, { type: 'hideMismatch' });
+          continue;
+        }
+        if (botCertainSweep(s)) {
+          certain++;
+          let sim = s;
+          for (let g = 0; g < 500 && sim.phase !== 'won'; g++) {
+            expect(sim.pendingMismatch).toBeNull(); // the computer never mismatches
+            sim = gameReducer(sim, { type: 'flip', cardId: chooseBotFlip(sim, seed + g), now: 9 });
+          }
+          const fast = gameReducer(s, { type: 'finishBotSweep', now: 9 });
+          expect(sim.phase).toBe('won');
+          expect(fast.pairs).toEqual(sim.pairs);
+          expect(fast.moves).toBe(sim.moves);
+          expect(fast.rememberedMax).toBe(sim.rememberedMax);
+          expect(fast.cards.map((c) => [c.status, c.owner])).toEqual(sim.cards.map((c) => [c.status, c.owner]));
+          break;
+        }
+        const down = s.cards.filter((c) => c.status === 'down');
+        const botTurn = s.currentPlayer === 1;
+        const id = botTurn ? chooseBotFlip(s, seed) : (down[Math.floor(rng() * down.length)] as { id: number }).id;
+        s = gameReducer(s, { type: 'flip', cardId: id, now: 1 });
+      }
+    }
+    expect(certain).toBeGreaterThan(50);
+  });
+
+  it('awards the rest to the computer, ends the game, and does nothing when the condition is false', () => {
+    const s = vsGame(3, 1);
+    expect(gameReducer({ ...s, currentPlayer: 1 }, { type: 'finishBotSweep', now: 5 })).toEqual({ ...s, currentPlayer: 1 });
+    const ready = { ...s, currentPlayer: 1 as const, seen: s.cards.map((c) => c.id) };
+    const done = gameReducer(ready, { type: 'finishBotSweep', now: 5 });
+    expect(done.phase).toBe('won');
+    expect(done.pairs).toEqual([0, 3]);
+    expect(done.matchedPairs).toBe(3);
+    expect(done.cards.every((c) => c.status === 'matched' && c.owner === 1)).toBe(true);
+    expect(done.finishedAt).toBe(5);
   });
 });

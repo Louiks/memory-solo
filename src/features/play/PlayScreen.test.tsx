@@ -255,3 +255,65 @@ describe('PlayScreen game menu', () => {
     expect(screen.getByRole('status', { name: 'Przeoczone pary: 0' })).toBeInTheDocument();
   });
 });
+
+describe('PlayScreen computer sweep skip', () => {
+  const SEED = Math.floor(0.1 * 2 ** 32);
+  const deck = createDeck(6, SEED);
+  const idsOf = (pairId: number) => deck.filter((c) => c.pairId === pairId).map((c) => c.id);
+  const cardButtons = () => screen.getAllByRole('button', { name: /^(Zakryta karta|Karta |Dobrana karta )/ });
+  const skip = () => screen.queryByRole('button', { name: 'Komputer zbierze resztę – pomiń' });
+  const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+  const click = (el: HTMLElement) => act(() => void fireEvent.click(el));
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** Human: a mismatch each turn on two face-down cards, until the pill shows (it can only show on the computer's turn). */
+  function playUntilSkip() {
+    for (let i = 0; i < 300 && !skip(); i++) {
+      const bot = screen.getByRole('status', { name: /Ty \d+ : \d+ Komputer/ });
+      if (bot.getAttribute('data-turn') === '0') {
+        const down = screen.getAllByRole('button', { name: 'Zakryta karta' });
+        click(down[0]!);
+        click(down[1]!);
+      }
+      advance(350);
+    }
+  }
+
+  it('is not shown in solo or on a fresh versus game', () => {
+    const { unmount } = render(<PlayScreen initialVersus />);
+    expect(skip()).toBeNull();
+    unmount();
+    render(<PlayScreen />);
+    expect(skip()).toBeNull();
+  });
+
+  it('appears only on the computer turn once it can no longer fail, and a click ends the game with the right score', () => {
+    render(<PlayScreen initialVersus />);
+    const [a, b] = [idsOf(0)[0]!, idsOf(1)[0]!];
+    click(cardButtons()[a]!);
+    click(cardButtons()[b]!);
+    expect(skip()).toBeNull(); // 4 pairs still entirely unseen
+    playUntilSkip();
+    const pill = skip();
+    expect(pill).not.toBeNull();
+    expect(pill).toHaveTextContent('⏩ Pomiń');
+    expect(pill).toHaveAttribute('title', 'Komputer zbierze resztę – pomiń');
+    expect(screen.getByRole('status', { name: /Ty \d+ : \d+ Komputer/ })).toHaveAttribute('data-turn', '1');
+    const before = screen.getByRole('status', { name: /Ty \d+ : \d+ Komputer/ }).getAttribute('aria-label')!;
+    const [you, bot] = before.match(/\d+/g)!.map(Number) as [number, number];
+    click(pill!);
+    expect(skip()).toBeNull();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent(`Wynik: Ty ${you} : ${6 - you} Komputer.`);
+    expect(6 - you).toBeGreaterThanOrEqual(bot);
+    expect(vi.getTimerCount()).toBeLessThanOrEqual(1); // no bot / mismatch timers left
+  });
+});

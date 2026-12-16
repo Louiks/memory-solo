@@ -44,7 +44,9 @@ export interface GameState {
 export type GameAction =
   | { type: 'flip'; cardId: number; now: number }
   | { type: 'hideMismatch' }
-  | { type: 'restart'; deck: Card[]; versus?: boolean };
+  | { type: 'restart'; deck: Card[]; versus?: boolean }
+  /** Versus: the computer cannot fail any more; award it the rest of the board at once. No-op unless `botCertainSweep`. */
+  | { type: 'finishBotSweep'; now: number };
 
 export function initGame(deck: Card[], versus = false): GameState {
   return {
@@ -84,6 +86,29 @@ export function rememberedCards(state: Pick<GameState, 'cards' | 'seen'>): numbe
   return state.cards.filter((c) => c.status !== 'matched' && seen.has(c.id)).length;
 }
 
+/**
+ * True only when the computer is certain to take every remaining pair without a single mismatch.
+ * Its memory is perfect (`seen` never forgets) and `chooseBotFlip` is deterministic apart from tie-breaks between
+ * unknown cards, so this holds exactly when: versus, bot's turn (also while a human mismatch is still pending),
+ * game not over, and every unmatched pair has at least one seen card. A pair with both cards seen is taken directly;
+ * a pair with one seen card is matched whenever the bot flips its unseen card (its partner is then known).
+ * Mid-turn: a lone face-up card is itself seen, so it must not vouch for its own pair; its partner has to be seen.
+ */
+export function botCertainSweep(state: GameState): boolean {
+  if (!state.versus || state.currentPlayer !== 1 || state.phase === 'won') return false;
+  const left = state.cards.filter((c) => c.status !== 'matched');
+  if (left.length === 0) return false;
+  const seen = new Set(state.seen);
+  const lone = state.pendingMismatch ? undefined : left.find((c) => c.status === 'up');
+  const pairIds = new Set(left.map((c) => c.pairId));
+  for (const pairId of pairIds) {
+    const cards = left.filter((c) => c.pairId === pairId);
+    if (!cards.some((c) => seen.has(c.id))) return false;
+    if (lone && lone.pairId === pairId && !cards.some((c) => c.id !== lone.id && seen.has(c.id))) return false;
+  }
+  return true;
+}
+
 export function elapsedMs(state: GameState, now: number): number {
   if (state.startedAt === null) return 0;
   const end = state.finishedAt ?? now;
@@ -103,6 +128,23 @@ function step(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'restart':
       return initGame(action.deck, action.versus ?? false);
+    case 'finishBotSweep': {
+      if (!botCertainSweep(state)) return state;
+      const rest = state.totalPairs - state.matchedPairs;
+      return {
+        ...state,
+        cards: state.cards.map((c) => (c.status === 'matched' ? c : { ...c, status: 'matched' as const, owner: 1 as const })),
+        seen: state.cards.map((c) => c.id),
+        matchedPairs: state.totalPairs,
+        pairs: [state.pairs[0], state.pairs[1] + rest],
+        // the computer needs one move per pair; a lone face-up card means its first flip is already made
+        moves: state.moves + rest,
+        pendingMismatch: null,
+        phase: 'won',
+        finishedAt: action.now,
+        startedAt: state.startedAt ?? action.now,
+      };
+    }
     case 'hideMismatch': {
       if (!state.pendingMismatch) return state;
       const hide = new Set(state.pendingMismatch);

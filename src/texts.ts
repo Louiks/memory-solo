@@ -64,6 +64,10 @@ export const texts = {
     vaultUpdate: 'Są nowe zdjęcia. Wpisz hasło jeszcze raz, aby je pobrać.',
     storageError: 'Nie udało się zapisać zdjęć na tym urządzeniu.',
   },
+  sweep: {
+    label: '⏩ Pomiń',
+    title: 'Komputer zbierze resztę – pomiń',
+  },
   gameMenu: {
     open: 'Menu',
     title: 'Menu gry',

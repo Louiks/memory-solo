@@ -1,4 +1,4 @@
-import { rememberedCards } from '../../game/reducer';
+import { botCertainSweep, rememberedCards } from '../../game/reducer';
 import { useEffect, useState } from 'react';
 import { photoLevelId, type DifficultyId } from '../../game/types';
 import { loadScores, recordResult, saveScores } from '../scores/scores';
@@ -24,7 +24,7 @@ interface Props {
 
 export function PlayScreen({ initialDifficulty, initialVersus = false, photos, onMenu }: Props = {}) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { state, seed, difficulty, elapsed, flip, start, locked } = useGame(initialDifficulty, initialVersus, photos, menuOpen);
+  const { state, seed, difficulty, elapsed, flip, start, finishSweep, locked } = useGame(initialDifficulty, initialVersus, photos, menuOpen);
   const levelId = photos ? photoLevelId(photos.pairs) : difficulty;
   const backUrl = useCardBack(photos !== undefined);
   const [isRecord, setIsRecord] = useState(false);
@@ -73,7 +73,14 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
         <SoundToggle />
         <button type="button" className="hud__menu" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>{texts.gameMenu.open}</button>
       </header>
-      <Table cards={state.cards} seed={seed} onFlip={flip} locked={locked} followFlips={locked} backUrl={backUrl} />
+      <div className="playarea">
+        <Table cards={state.cards} seed={seed} onFlip={flip} locked={locked} followFlips={locked} backUrl={backUrl} />
+        {botCertainSweep(state) && (
+          <button type="button" className="sweep" aria-label={texts.sweep.title} title={texts.sweep.title} onClick={finishSweep}>
+            {texts.sweep.label}
+          </button>
+        )}
+      </div>
       {menuOpen && state.phase !== 'won' && (
         <GameMenu
           onResume={() => setMenuOpen(false)}

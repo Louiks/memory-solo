@@ -17,7 +17,7 @@ Vite + React + TypeScript (strict), Vitest + @testing-library/react, ESLint, PWA
 - `src/game/` - pure domain logic, no React, fully unit-tested
   - `types.ts` difficulties (latwy 6, sredni 8, trudny 10, mistrz 15 pairs), Card
   - `rng.ts` seeded PRNG + shuffle; `deck.ts` createDeck + emoji SYMBOLS
-  - `reducer.ts` game state reducer (flip / hideMismatch / restart), elapsedMs
+  - `reducer.ts` game state reducer (flip / hideMismatch / restart / finishBotSweep), elapsedMs, `botCertainSweep` (versus: computer cannot fail any more, UI shows a "Pomiń" pill)
   - `layout.ts` scatter layout (positions + rotations)
 - `src/features/<name>/` - UI features (play, menu, photos, scores, sound, versus).
 - `src/texts.ts` - ALL user-visible Polish strings.

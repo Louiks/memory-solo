@@ -69,6 +69,9 @@ export function useGame(initialDifficulty: DifficultyId = 'latwy', initialVersus
     [botTurn],
   );
 
+  /** Computer cannot fail any more: award it the rest at once. The game ends, so every pending timer is cleaned up by its effect. */
+  const finishSweep = useCallback(() => dispatch({ type: 'finishBotSweep', now: Date.now() }), []);
+
   const start = useCallback((d: DifficultyId) => {
     const s = newSeed();
     setDifficulty(d);
@@ -77,5 +80,5 @@ export function useGame(initialDifficulty: DifficultyId = 'latwy', initialVersus
     dispatch({ type: 'restart', deck: dealDeck(d, photos, s), versus: state.versus });
   }, [state.versus, photos]);
 
-  return { state, seed, difficulty, elapsed: Math.max(0, elapsedMs(state, paused && frozenAt !== null ? frozenAt : now) - pausedTotal), flip, start, locked: botTurn };
+  return { state, seed, difficulty, elapsed: Math.max(0, elapsedMs(state, paused && frozenAt !== null ? frozenAt : now) - pausedTotal), flip, start, finishSweep, locked: botTurn };
 }
