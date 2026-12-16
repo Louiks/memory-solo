@@ -20,6 +20,7 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
 .menu__title { margin: 0; font-size: clamp(2.6rem, 14vw, 4rem); letter-spacing: .04em; }
 .menu__subtitle { margin: 0 0 8px; opacity: .85; }
 .menu__levels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(100%, 420px); }
+.level:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 84px; }
 .level { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 108px; padding: 12px 8px; border-radius: 16px; border: 3px solid transparent; background: var(--cream); color: #3a2a14; font: inherit; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,.4); }
 .level--active { border-color: #ffd54a; background: #fff1b8; box-shadow: 0 0 0 3px #ffd54a, 0 3px 8px rgba(0,0,0,.4); }
 .level__name { font-size: 1.3rem; font-weight: 800; }

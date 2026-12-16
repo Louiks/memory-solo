@@ -4,6 +4,7 @@ import { DIFFICULTIES } from './types';
 const TABLES = [
   { name: '360x640', width: 360, height: 640 },
   { name: '768x1024', width: 768, height: 1024 },
+  { name: '375x740', width: 375, height: 740 },
 ];
 
 function opts(pairs: number, t: { width: number; height: number }, seed = 1): ScatterOptions {
@@ -113,5 +114,18 @@ describe('suggestCardSize', () => {
     const s = suggestCardSize(12, 360, 640);
     expect(s.height).toBeGreaterThan(s.width);
     expect(suggestCardSize(4, 2000, 2000).width).toBeLessThanOrEqual(160);
+  });
+});
+
+describe('35 pairs (ekspert) card size', () => {
+  // Not the ~40px wished for: 70 non-overlapping rotated cards cannot be packed larger on a phone table.
+  it.each([
+    { width: 360, height: 640, min: 26 },
+    { width: 375, height: 740, min: 30 },
+    { width: 768, height: 1024, min: 50 },
+  ])('keeps cards >= $min px wide on $width x $height', ({ min, ...t }) => {
+    const res = scatterLayout(opts(35, t));
+    expect(res.placements).toHaveLength(70);
+    expect(res.cardWidth).toBeGreaterThanOrEqual(min);
   });
 });

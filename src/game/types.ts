@@ -1,4 +1,4 @@
-export type DifficultyId = 'latwy' | 'sredni' | 'trudny' | 'mistrz';
+export type DifficultyId = 'latwy' | 'sredni' | 'trudny' | 'mistrz' | 'ekspert';
 
 export interface Difficulty {
   id: DifficultyId;
@@ -10,6 +10,7 @@ export const DIFFICULTIES: readonly Difficulty[] = [
   { id: 'sredni', pairs: 8 },
   { id: 'trudny', pairs: 10 },
   { id: 'mistrz', pairs: 15 },
+  { id: 'ekspert', pairs: 35 },
 ];
 
 export function getDifficulty(id: DifficultyId): Difficulty {

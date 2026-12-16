@@ -108,8 +108,11 @@ export function suggestCardSize(count: number, width: number, height: number): {
 }
 
 const CANDIDATES_PER_CARD = 14;
+/** Dense tables (many cards) pack better with less spreading. */
+const DENSE_CANDIDATES = 1;
 const MAX_TRIES_PER_CARD = 400;
 const SHRINK = 0.93;
+const DENSE_SHRINK = 0.98;
 const MIN_SCALE = 0.15;
 
 function attempt(o: Required<Omit<ScatterOptions, 'anchors'>> & { anchors?: readonly NormPoint[] }, cw: number, ch: number): Placement[] | null {
@@ -139,6 +142,7 @@ function attempt(o: Required<Omit<ScatterOptions, 'anchors'>> & { anchors?: read
     // Mitchell best-candidate: of several valid random spots, take the one farthest from existing cards.
     const score = (cx: number, cy: number) => placed.reduce((m, p) => Math.min(m, Math.hypot(p.cx - cx, p.cy - cy)), Infinity);
 
+    const candidates = o.count > 40 ? DENSE_CANDIDATES : CANDIDATES_PER_CARD;
     let chosen: { cx: number; cy: number } | null = null;
     const anchor = o.anchors?.[i];
     if (anchor) {
@@ -149,7 +153,7 @@ function attempt(o: Required<Omit<ScatterOptions, 'anchors'>> & { anchors?: read
     if (!chosen) {
       let best = -1;
       let valid = 0;
-      for (let t = 0; t < MAX_TRIES_PER_CARD && valid < CANDIDATES_PER_CARD; t++) {
+      for (let t = 0; t < MAX_TRIES_PER_CARD && valid < candidates; t++) {
         const cx = minX + rng() * (maxX - minX);
         const cy = minY + rng() * (maxY - minY);
         if (!fits(cx, cy)) continue;
@@ -191,7 +195,7 @@ export function scatterLayout(options: ScatterOptions): ScatterResult {
     const ch = o.cardHeight * scale;
     const placements = attempt(o, cw, ch);
     if (placements) return { placements, cardWidth: cw, cardHeight: ch, scale };
-    scale *= SHRINK;
+    scale *= o.count > 40 ? DENSE_SHRINK : SHRINK;
     if (scale < MIN_SCALE * 0.5) {
       // Absurdly small table: give up on gap/margin rather than loop forever.
       o.gap = 0;

@@ -7,6 +7,7 @@ export const texts = {
     sredni: 'Średni',
     trudny: 'Trudny',
     mistrz: 'Mistrz',
+    ekspert: 'Ekspert',
   },
   hud: {
     moves: 'Ruchy',

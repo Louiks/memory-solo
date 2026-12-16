@@ -5,6 +5,7 @@ import type { Card } from './types';
 export const SYMBOLS: readonly string[] = [
   '🦊', '🐙', '🌵', '🍄', '🚀', '🎈', '🍉', '🐢', '🌈', '🎸',
   '🍩', '🦉', '⚓', '🔮', '🐝', '🍋', '🐬', '🦄', '🧩', '🍓',
+  '🍎', '🐸', '🌻', '⚽', '🔔', '🍕', '🐧', '🍔', '🚲', '🎲', '🍒', '🐞', '🦋', '🎯', '🐘',
 ];
 
 /** Creates a shuffled deck of `pairs` pairs. Symbols used are chosen by seed too. */

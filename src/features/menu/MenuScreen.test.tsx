@@ -6,10 +6,10 @@ import { DIFFICULTY_KEY, SCORES_KEY } from '../scores/scores';
 beforeEach(() => localStorage.clear());
 
 describe('MenuScreen', () => {
-  it('shows four levels, defaults to Łatwy and plays the selection', async () => {
+  it('shows five levels, defaults to Łatwy and plays the selection', async () => {
     const onPlay = vi.fn();
     render(<MenuScreen onPlay={onPlay} />);
-    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
     expect(screen.getByRole('radio', { name: /Łatwy/ })).toBeChecked();
     await userEvent.click(screen.getByRole('radio', { name: /Trudny/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Graj' }));
