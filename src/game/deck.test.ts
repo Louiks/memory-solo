@@ -1,4 +1,4 @@
-import { createDeck, SYMBOLS } from './deck';
+import { createDeck, createPhotoDeck, SYMBOLS } from './deck';
 import { DIFFICULTIES } from './types';
 
 describe('deck', () => {
@@ -34,5 +34,27 @@ describe('deck', () => {
   it('rejects invalid pair counts', () => {
     expect(() => createDeck(0, 1)).toThrow();
     expect(() => createDeck(SYMBOLS.length + 1, 1)).toThrow();
+  });
+});
+
+describe('createPhotoDeck', () => {
+  const photos = Array.from({ length: 20 }, (_, i) => ({ id: i + 1, url: `blob:p${i + 1}` }));
+  it('deals a shuffled deck of image pairs from a random subset', () => {
+    const deck = createPhotoDeck(photos, 8, 7);
+    expect(deck).toHaveLength(16);
+    expect(deck.map((c) => c.id)).toEqual(Array.from({ length: 16 }, (_, i) => i));
+    const byPair = new Map<number, string[]>();
+    for (const c of deck) byPair.set(c.pairId, [...(byPair.get(c.pairId) ?? []), c.image!]);
+    expect(byPair.size).toBe(8);
+    for (const imgs of byPair.values()) expect(imgs[0]).toBe(imgs[1]);
+    expect(new Set([...byPair.values()].map((i) => i[0])).size).toBe(8);
+  });
+  it('draws a different subset for a different seed', () => {
+    const urls = (seed: number) => new Set(createPhotoDeck(photos, 8, seed).map((c) => c.image));
+    expect(urls(1)).not.toEqual(urls(2));
+  });
+  it('rejects fewer than 4 pairs or more pairs than photos', () => {
+    expect(() => createPhotoDeck(photos, 3, 1)).toThrow();
+    expect(() => createPhotoDeck(photos.slice(0, 5), 6, 1)).toThrow();
   });
 });

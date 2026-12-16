@@ -86,3 +86,16 @@ describe('storage', () => {
     expect(loadLastDifficulty(s)).toBe('latwy');
   });
 });
+
+describe('photo level keys', () => {
+  it('keeps records per pair count', () => {
+    const a = recordResult({}, 'zdjecia-12', { moves: 20, timeMs: 30000 });
+    const b = recordResult(a.scores, 'zdjecia-8', { moves: 15, timeMs: 20000 });
+    expect(b.scores['zdjecia-12']).toEqual({ moves: 20, timeMs: 30000 });
+    expect(b.scores['zdjecia-8']).toEqual({ moves: 15, timeMs: 20000 });
+  });
+  it('parses stored photo keys and ignores malformed ones', () => {
+    const raw = JSON.stringify({ v: 1, best: { 'zdjecia-12': { moves: 9 }, 'zdjecia-x': { moves: 1 }, latwy: { moves: 5 } } });
+    expect(parseScores(raw)).toEqual({ 'zdjecia-12': { moves: 9 }, latwy: { moves: 5 } });
+  });
+});

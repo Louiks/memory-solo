@@ -26,4 +26,18 @@ export interface Card {
   pairId: number;
   /** Front face symbol (emoji). */
   symbol: string;
+  /** Photo cards: URL of the picture shown on the face (symbol is then a placeholder). */
+  image?: string;
+}
+
+/** "Moje zdjęcia" game; records are kept per pair count, e.g. `zdjecia-12`. */
+export type PhotoLevelId = `zdjecia-${number}`;
+/** Key of best scores / versus tally: a built-in level or a photo game with a given pair count. */
+export type LevelId = DifficultyId | PhotoLevelId;
+
+export const photoLevelId = (pairs: number): PhotoLevelId => `zdjecia-${pairs}`;
+
+export function isLevelId(x: string): x is LevelId {
+  if (DIFFICULTIES.some((d) => d.id === x)) return true;
+  return /^zdjecia-[1-9]\d{0,3}$/.test(x);
 }

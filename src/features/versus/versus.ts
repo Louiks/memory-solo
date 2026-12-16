@@ -1,4 +1,4 @@
-import { DIFFICULTIES, type DifficultyId } from '../../game/types';
+import { isLevelId, type LevelId } from '../../game/types';
 
 export const MODE_KEY = 'memory.mode.v1';
 export const TALLY_KEY = 'memory.tally.v1';
@@ -6,9 +6,9 @@ export const TALLY_KEY = 'memory.tally.v1';
 export type Mode = 'solo' | 'versus';
 export type Outcome = 'win' | 'loss' | 'draw';
 export type TallyEntry = Record<Outcome, number>;
-export type Tally = Partial<Record<DifficultyId, TallyEntry>>;
+export type Tally = Partial<Record<LevelId, TallyEntry>>;
 
-const isId = (x: string): x is DifficultyId => DIFFICULTIES.some((d) => d.id === x);
+const isKey = isLevelId;
 const count = (x: unknown) => (typeof x === 'number' && Number.isInteger(x) && x >= 0 ? x : 0);
 
 function defaultStorage(): Storage | null {
@@ -55,7 +55,7 @@ export function parseTally(raw: string | null): Tally {
   if (typeof t !== 'object' || t === null || Array.isArray(t)) return {};
   const out: Tally = {};
   for (const [id, e] of Object.entries(t)) {
-    if (!isId(id) || typeof e !== 'object' || e === null) continue;
+    if (!isKey(id) || typeof e !== 'object' || e === null) continue;
     const r = e as Record<string, unknown>;
     const entry = { win: count(r.win), loss: count(r.loss), draw: count(r.draw) };
     if (entry.win + entry.loss + entry.draw > 0) out[id] = entry;
@@ -63,7 +63,7 @@ export function parseTally(raw: string | null): Tally {
   return out;
 }
 
-export function recordOutcome(tally: Tally, id: DifficultyId, outcome: Outcome): Tally {
+export function recordOutcome(tally: Tally, id: LevelId, outcome: Outcome): Tally {
   const prev = tally[id] ?? { win: 0, loss: 0, draw: 0 };
   return { ...tally, [id]: { ...prev, [outcome]: prev[outcome] + 1 } };
 }

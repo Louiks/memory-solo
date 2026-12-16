@@ -1,4 +1,4 @@
-import { DIFFICULTIES, type DifficultyId } from '../../game/types';
+import { DIFFICULTIES, isLevelId, type DifficultyId, type LevelId } from '../../game/types';
 
 export const SCORES_KEY = 'memory.scores.v1';
 export const DIFFICULTY_KEY = 'memory.difficulty.v1';
@@ -7,7 +7,7 @@ export interface Best {
   moves?: number;
   timeMs?: number;
 }
-export type Scores = Partial<Record<DifficultyId, Best>>;
+export type Scores = Partial<Record<LevelId, Best>>;
 export interface Result {
   moves: number;
   timeMs: number;
@@ -19,6 +19,7 @@ export interface RecordOutcome {
 }
 
 const isId = (x: string): x is DifficultyId => DIFFICULTIES.some((d) => d.id === x);
+const isKey = isLevelId;
 const isPositiveInt = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x > 0;
 
 export function parseScores(raw: string | null): Scores {
@@ -34,7 +35,7 @@ export function parseScores(raw: string | null): Scores {
   if (typeof best !== 'object' || best === null || Array.isArray(best)) return {};
   const out: Scores = {};
   for (const [id, entry] of Object.entries(best)) {
-    if (!isId(id) || typeof entry !== 'object' || entry === null) continue;
+    if (!isKey(id) || typeof entry !== 'object' || entry === null) continue;
     const { moves, timeMs } = entry as Record<string, unknown>;
     const b: Best = {};
     if (isPositiveInt(moves)) b.moves = moves;
@@ -44,7 +45,7 @@ export function parseScores(raw: string | null): Scores {
   return out;
 }
 
-export function recordResult(scores: Scores, id: DifficultyId, result: Result): RecordOutcome {
+export function recordResult(scores: Scores, id: LevelId, result: Result): RecordOutcome {
   const prev = scores[id] ?? {};
   const moves = prev.moves === undefined || result.moves < prev.moves;
   const time = prev.timeMs === undefined || result.timeMs < prev.timeMs;
