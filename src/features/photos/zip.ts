@@ -36,3 +36,12 @@ export function extractImagesFromZip(bytes: Uint8Array): ExtractedImage[] {
     return [];
   }
 }
+
+/** File name (any folder) starts with "tyl" / "tył" / "back", any case: the owner's card back, not a card. */
+export const isBackName = (name: string): boolean => /^(tyl|tył|back)/i.test(name.split('/').pop() ?? '');
+
+/** Splits extracted images into the card back (first match; further back-named files are dropped) and card photos. */
+export function splitBack(images: readonly ExtractedImage[]): { back: ExtractedImage | null; cards: ExtractedImage[] } {
+  const backs = images.filter((i) => isBackName(i.name));
+  return { back: backs[0] ?? null, cards: images.filter((i) => !isBackName(i.name)) };
+}

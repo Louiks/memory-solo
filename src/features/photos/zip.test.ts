@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import { extractImagesFromZip, isImageName, isZipName } from './zip';
+import { extractImagesFromZip, isBackName, isImageName, isZipName, splitBack } from './zip';
 
 describe('zip import', () => {
   it('recognises names', () => {
@@ -26,5 +26,15 @@ describe('zip import', () => {
 
   it('returns nothing for a corrupt archive', () => {
     expect(extractImagesFromZip(new Uint8Array([1, 2, 3]))).toEqual([]);
+  });
+
+  it('splits the back (tyl / back, any case, any folder) from the cards', () => {
+    expect(['tyl.jpg', 'Tyl_karty.PNG', 'BACK.webp', 'dir/back-1.jpg', 'tył.jpg'].every(isBackName)).toBe(true);
+    expect(['01.jpg', 'styl.jpg', 'tyl/01.jpg', 'feedback.png'].some(isBackName)).toBe(false);
+    const zip = zipSync({ '01.jpg': new Uint8Array([1]), '02.jpg': new Uint8Array([2]), 'Tyl.JPG': new Uint8Array([9]), 'back2.png': new Uint8Array([8]) });
+    const { back, cards } = splitBack(extractImagesFromZip(zip));
+    expect(back?.name).toBe('Tyl.JPG');
+    expect(cards.map((c) => c.name)).toEqual(['01.jpg', '02.jpg']);
+    expect(splitBack(extractImagesFromZip(zipSync({ '01.jpg': new Uint8Array([1]) }))).back).toBeNull();
   });
 });

@@ -1,6 +1,8 @@
 /** Photos live only in this device's IndexedDB; nothing here talks to the network. */
 export const PHOTO_DB_NAME = 'memory-photos-v1';
 const STORE = 'photos';
+const BACK_STORE = 'back';
+const BACK_KEY = 'card-back';
 
 export interface NewPhoto {
   data: ArrayBuffer;
@@ -16,6 +18,10 @@ export interface PhotoStore {
   add(photos: readonly NewPhoto[]): Promise<number[]>;
   remove(id: number): Promise<void>;
   clear(): Promise<void>;
+  /** The owner's own card back image (one, kept apart from the photos). */
+  getBack(): Promise<NewPhoto | null>;
+  setBack(photo: NewPhoto): Promise<void>;
+  removeBack(): Promise<void>;
 }
 
 const wrap = <T>(req: IDBRequest<T>): Promise<T> =>
@@ -35,14 +41,18 @@ export function createPhotoStore(factory: IDBFactory = indexedDB): PhotoStore {
   let dbPromise: Promise<IDBDatabase> | null = null;
   const open = () => {
     dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
-      const req = factory.open(PHOTO_DB_NAME, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+      const req = factory.open(PHOTO_DB_NAME, 2);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+        if (!db.objectStoreNames.contains(BACK_STORE)) db.createObjectStore(BACK_STORE);
+      };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
     return dbPromise;
   };
-  const tx = async (mode: IDBTransactionMode) => (await open()).transaction(STORE, mode);
+  const tx = async (mode: IDBTransactionMode, store = STORE) => (await open()).transaction(store, mode);
 
   return {
     async list() {
@@ -66,6 +76,21 @@ export function createPhotoStore(factory: IDBFactory = indexedDB): PhotoStore {
     async clear() {
       const t = await tx('readwrite');
       t.objectStore(STORE).clear();
+      await done(t);
+    },
+    async getBack() {
+      const t = await tx('readonly', BACK_STORE);
+      const v = await wrap(t.objectStore(BACK_STORE).get(BACK_KEY) as IDBRequest<NewPhoto | undefined>);
+      return v ? { data: v.data, type: v.type } : null;
+    },
+    async setBack(photo) {
+      const t = await tx('readwrite', BACK_STORE);
+      t.objectStore(BACK_STORE).put({ data: photo.data, type: photo.type }, BACK_KEY);
+      await done(t);
+    },
+    async removeBack() {
+      const t = await tx('readwrite', BACK_STORE);
+      t.objectStore(BACK_STORE).delete(BACK_KEY);
       await done(t);
     },
   };

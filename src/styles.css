@@ -38,16 +38,18 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
 .card--up .card__inner, .card--matched .card__inner { transform: rotateY(180deg); }
 .card__back, .card__face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10%/7%; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 1px 3px 5px rgba(0,0,0,.45), 0 0 1px rgba(0,0,0,.6); }
 .card__face { background: linear-gradient(160deg, #fffdf4, var(--cream) 60%, #efe3c2); border: 2px solid #d8c9a3; transform: rotateY(180deg); line-height: 1; color: #3a2a14; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
-/* Original back: navy field, diamond lattice, cream frame and a gold medallion. */
+/* Original back (own design): warm terracotta field, diagonal "Louiks" pattern, cream frame, "Louiks" label. Same on square photo cards. */
 .card__back {
   border: 3px solid var(--cream);
   background:
-    radial-gradient(circle at 50% 50%, #f1c75b 0 9%, #b5832a 10% 13%, transparent 14%),
-    repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 2px, transparent 2px 9px),
-    repeating-linear-gradient(-45deg, rgba(255,255,255,.14) 0 2px, transparent 2px 9px),
-    linear-gradient(160deg, #27407a, #162448);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='36'%3E%3Ctext x='32' y='23' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-weight='700' font-size='15' fill='%23fff3d6' fill-opacity='.2' transform='rotate(-28 32 18)'%3ELouiks%3C/text%3E%3C/svg%3E") 0 0 / 64px 36px,
+    linear-gradient(160deg, #cf6b42, #8f3a22);
 }
-.card__back::before { content: ''; position: absolute; inset: 7%; border: 1.5px solid rgba(241,199,91,.8); border-radius: 8%/6%; }
+.card__back::after { content: 'Louiks'; position: absolute; inset: 0; display: grid; place-items: center; font: italic 700 .36em/1 Georgia, 'Times New Roman', serif; color: #fff3d6; text-shadow: 0 1px 2px rgba(60,20,10,.7); letter-spacing: .02em; }
+.table--custom-back .card__back::after { display: none; }
+.table--custom-back .card__back { background: var(--back-image) center / cover no-repeat, #162448; }
+.table--custom-back .card__back::before { display: none; }
+.card__back::before { content: ''; position: absolute; inset: 7%; border: 1.5px solid rgba(255,243,214,.7); border-radius: 8%/6%; }
 .card--matched .card__body { animation: pulse .5s ease-out; }
 .card--matched .card__face { border-color: #ffd54a; box-shadow: 0 0 0 2px #ffd54a, 0 0 10px 2px rgba(255,213,74,.75), 1px 3px 5px rgba(0,0,0,.45); }
 .card__check { position: absolute; top: 4%; right: 6%; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; background: #2e9d57; color: #fff; font: 700 .4em/1 system-ui, sans-serif; }
@@ -102,3 +104,11 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
 .sheet__fields label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
 .sheet__fields input { min-height: 44px; border-radius: 10px; border: 0; padding: 0 8px; font: inherit; }
 .sheet__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+.photos__back { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.photos__sub { margin: 0; font-size: 1.1rem; }
+.photos__backimg { width: 96px; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 10%/7%; border: 3px solid var(--cream); }
+.photos__row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.photos__check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.photos__check input { width: 22px; height: 22px; }
+.menu__photos--active { border-color: #ffd54a; background: #fff1b8; color: #3a2a14; box-shadow: 0 0 0 3px #ffd54a; }

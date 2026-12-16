@@ -5,12 +5,13 @@ import { formatTime } from '../play/format';
 import type { PhotoSpec } from '../play/useGame';
 import { loadScores } from '../scores/scores';
 import { loadMode, loadTally } from '../versus/versus';
-import { squarePhoto } from './image';
+import { backPhoto, squarePhoto } from './image';
+import { loadPhotoPrefs, preselectPhotosAfterImport, savePhotoPrefs } from './prefs';
 import { SheetDialog } from './SheetDialog';
 import { createPhotoStore, type NewPhoto, type PhotoStore, type StoredPhoto } from './store';
 import { clampPairs, MIN_PAIRS, pairOptions } from './subset';
 import { forgetAllPhotoUrls, forgetPhotoUrl, photoUrl } from './urls';
-import { extractImagesFromZip, isImageName, isZipName } from './zip';
+import { extractImagesFromZip, isImageName, isZipName, splitBack } from './zip';
 
 interface Props {
   onPlay: (spec: PhotoSpec) => void;
@@ -29,21 +30,33 @@ export function PhotosScreen({ onPlay, onBack, store: injected }: Props) {
   const [busy, setBusy] = useState(false);
   const [sheetFile, setSheetFile] = useState<File | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const backInput = useRef<HTMLInputElement>(null);
+  const [back, setBack] = useState<NewPhoto | null>(null);
+  const [backAll, setBackAll] = useState(() => loadPhotoPrefs().backAll);
   const [scores] = useState(() => loadScores());
   const [tally] = useState(() => loadTally());
   const mode = loadMode();
 
-  const refresh = useCallback(async () => setPhotos(await store.list()), [store]);
+  const refresh = useCallback(async () => {
+    setPhotos(await store.list());
+    setBack(await store.getBack());
+  }, [store]);
+  const backUrl = useMemo(() => (back ? URL.createObjectURL(new Blob([back.data], { type: back.type })) : null), [back]);
+  useEffect(() => () => { if (backUrl) URL.revokeObjectURL(backUrl); }, [backUrl]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial async load from IndexedDB
     refresh().catch(() => setMessage(texts.photos.storageError));
   }, [refresh]);
 
-  const save = async (items: NewPhoto[], failed = 0) => {
+  const save = async (items: NewPhoto[], failed = 0, newBack: NewPhoto | null = null) => {
     try {
       if (items.length > 0) await store.add(items);
+      if (newBack) await store.setBack(newBack);
+      const all = await store.list();
+      if (items.length > 0) preselectPhotosAfterImport(all.length, (n) => pairOptions(n).length > 0);
       await refresh();
-      setMessage(items.length === 0 ? texts.photos.nothingFound : failed ? `${texts.photos.imported(items.length)}. ${texts.photos.importFailed(failed)}` : texts.photos.imported(items.length));
+      const ok = newBack ? texts.photos.importedWithBack(items.length) : texts.photos.imported(items.length);
+      setMessage(items.length === 0 && !newBack ? texts.photos.nothingFound : failed ? `${ok}. ${texts.photos.importFailed(failed)}` : ok);
     } catch {
       setMessage(texts.photos.storageError);
     }
@@ -57,13 +70,21 @@ export function PhotosScreen({ onPlay, onBack, store: injected }: Props) {
     setBusy(true);
     setMessage(texts.photos.importing);
     const items: NewPhoto[] = [];
+    let newBack: NewPhoto | null = null;
     let failed = 0;
     for (const f of files) {
       try {
         if (isZipName(f.name)) {
-          const inner = extractImagesFromZip(new Uint8Array(await f.arrayBuffer()));
-          if (inner.length === 0) failed++;
-          for (const img of inner) {
+          const { back: zipBack, cards } = splitBack(extractImagesFromZip(new Uint8Array(await f.arrayBuffer())));
+          if (cards.length === 0 && !zipBack) failed++;
+          if (zipBack) {
+            try {
+              newBack = await backPhoto(new Blob([zipBack.data], { type: zipBack.type }));
+            } catch {
+              failed++;
+            }
+          }
+          for (const img of cards) {
             try {
               items.push(await squarePhoto(new Blob([img.data], { type: img.type })));
             } catch {
@@ -77,8 +98,33 @@ export function PhotosScreen({ onPlay, onBack, store: injected }: Props) {
         failed++;
       }
     }
-    await save(items, failed);
+    await save(items, failed, newBack);
     setBusy(false);
+  };
+
+  const onBackFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setBusy(true);
+    try {
+      await store.setBack(await backPhoto(f));
+      await refresh();
+      setMessage(texts.photos.backSaved);
+    } catch {
+      setMessage(texts.photos.importFailed(1));
+    }
+    setBusy(false);
+  };
+
+  const removeBack = async () => {
+    await store.removeBack();
+    await refresh();
+  };
+
+  const toggleBackAll = (v: boolean) => {
+    setBackAll(v);
+    savePhotoPrefs({ backAll: v });
   };
 
   const addSingle = async () => {
@@ -135,6 +181,19 @@ export function PhotosScreen({ onPlay, onBack, store: injected }: Props) {
       <input ref={input} type="file" accept="image/*,.zip" multiple hidden data-testid="photo-input" onChange={onFiles} />
       <button type="button" className="photos__btn photos__btn--main" disabled={busy} onClick={() => input.current?.click()}>{texts.photos.add}</button>
       {message && <p className="photos__msg" role="status">{message}</p>}
+
+      <section className="photos__back" aria-label={texts.photos.backTitle}>
+        <h2 className="photos__sub">{texts.photos.backTitle}</h2>
+        <input ref={backInput} type="file" accept="image/*" hidden data-testid="back-input" onChange={onBackFile} />
+        {backUrl ? <img className="photos__backimg" src={backUrl} alt={texts.photos.backPreview} /> : <p className="photos__empty">{texts.photos.backNone}</p>}
+        <div className="photos__row">
+          <button type="button" className="photos__btn" disabled={busy} onClick={() => backInput.current?.click()}>{back ? texts.photos.backChange : texts.photos.backAdd}</button>
+          {back && <button type="button" className="photos__btn" onClick={removeBack}>{texts.photos.backRemove}</button>}
+        </div>
+        <label className="photos__check">
+          <input type="checkbox" checked={backAll} onChange={(e) => toggleBackAll(e.target.checked)} /> {texts.photos.backUseAll}
+        </label>
+      </section>
 
       {sheetFile && <SheetDialog file={sheetFile} onCut={addCut} onSingle={addSingle} onCancel={() => setSheetFile(null)} />}
 

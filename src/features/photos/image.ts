@@ -72,3 +72,19 @@ export function drawSheetPreview(target: HTMLCanvasElement, sheet: HTMLCanvasEle
     ctx.strokeRect(r.x * k, r.y * k, r.size * k, r.size * k);
   }
 }
+
+const BACK_MAX_PX = 640;
+
+/** The owner's card back: keeps the aspect ratio, long side at most BACK_MAX_PX (CSS covers/crops it to the card). */
+export async function backPhoto(file: Blob): Promise<NewPhoto> {
+  const bmp = await createImageBitmap(file);
+  try {
+    const k = Math.min(1, BACK_MAX_PX / Math.max(bmp.width, bmp.height));
+    const c = canvasOf(Math.max(1, Math.round(bmp.width * k)), Math.max(1, Math.round(bmp.height * k)));
+    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await toBlob(c);
+    return { data: await blob.arrayBuffer(), type: 'image/jpeg' };
+  } finally {
+    bmp.close();
+  }
+}

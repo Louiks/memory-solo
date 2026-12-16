@@ -15,9 +15,11 @@ interface TableProps {
   square?: boolean;
   /** Computer's turn: scroll every card it flips into view. */
   followFlips?: boolean;
+  /** Owner's own card back (object URL); default back when absent. */
+  backUrl?: string | null;
 }
 
-export function Table({ cards, seed, onFlip, locked = false, square = false, followFlips = false }: TableProps) {
+export function Table({ cards, seed, onFlip, locked = false, square = false, followFlips = false, backUrl = null }: TableProps) {
   const [ref, size] = useElementSize<HTMLDivElement>();
   const count = cards.length;
   const dealKey = `${seed}:${count}`;
@@ -57,7 +59,7 @@ export function Table({ cards, seed, onFlip, locked = false, square = false, fol
 
   return (
     <div className="tablewrap">
-    <div ref={ref} className="table" role="group" aria-label={texts.tableLabel} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
+    <div ref={ref} className={`table${backUrl ? ' table--custom-back' : ''}`} style={backUrl ? ({ '--back-image': `url("${backUrl}")` } as CSSProperties) : undefined} role="group" aria-label={texts.tableLabel} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
      <div className="table__field" style={{ height: tableHeight }}>
       {layout &&
         cards.map((card, i) => {

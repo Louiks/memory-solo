@@ -3,6 +3,7 @@ import { DIFFICULTIES, type DifficultyId } from '../../game/types';
 import { formatTime } from '../play/format';
 import { loadLastDifficulty, loadScores, saveLastDifficulty } from '../scores/scores';
 import { loadMode, loadTally, saveMode, type Mode } from '../versus/versus';
+import { loadPhotoPrefs, savePhotoPrefs } from '../photos/prefs';
 import { texts } from '../../texts';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 
 export function MenuScreen({ onPlay, onPhotos }: Props) {
   const [selected, setSelected] = useState<DifficultyId>(() => loadLastDifficulty());
+  const [photosSelected, setPhotosSelected] = useState(() => loadPhotoPrefs().lastIsPhotos && onPhotos !== undefined);
   const [scores] = useState(() => loadScores());
   const [tally] = useState(() => loadTally());
   const [mode, setMode] = useState<Mode>(() => loadMode());
@@ -23,6 +25,8 @@ export function MenuScreen({ onPlay, onPhotos }: Props) {
 
   const choose = (id: DifficultyId) => {
     setSelected(id);
+    setPhotosSelected(false);
+    savePhotoPrefs({ lastIsPhotos: false });
     saveLastDifficulty(undefined, id);
   };
 
@@ -47,7 +51,7 @@ export function MenuScreen({ onPlay, onPhotos }: Props) {
         {DIFFICULTIES.map((d) => {
           const best = scores[d.id];
           const t = tally[d.id];
-          const active = d.id === selected;
+          const active = !photosSelected && d.id === selected;
           return (
             <button
               key={d.id}
@@ -70,11 +74,11 @@ export function MenuScreen({ onPlay, onPhotos }: Props) {
           );
         })}
       </div>
-      <button type="button" className="menu__play" onClick={() => onPlay(selected)}>
+      <button type="button" className="menu__play" onClick={() => (photosSelected && onPhotos ? onPhotos() : onPlay(selected))}>
         {texts.menu.play}
       </button>
       {onPhotos && (
-        <button type="button" className="menu__photos" onClick={onPhotos}>
+        <button type="button" className={`menu__photos${photosSelected ? ' menu__photos--active' : ''}`} aria-pressed={photosSelected} onClick={() => { savePhotoPrefs({ lastIsPhotos: true }); onPhotos(); }}>
           {texts.photos.menuButton}
         </button>
       )}

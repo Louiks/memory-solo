@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MenuScreen } from './MenuScreen';
 import { DIFFICULTY_KEY, SCORES_KEY } from '../scores/scores';
+import { savePhotoPrefs } from '../photos/prefs';
 import { MODE_KEY, TALLY_KEY } from '../versus/versus';
 
 beforeEach(() => localStorage.clear());
@@ -49,5 +50,20 @@ describe('MenuScreen', () => {
     expect(screen.getByRole('radio', { name: /Mistrz/ })).toHaveTextContent('Brak gier');
     await userEvent.click(screen.getByRole('button', { name: 'Solo' }));
     expect(easy).toHaveTextContent('9 ruchów');
+  });
+
+  it('preselects the photo level when the last choice is photos, Graj opens it; picking a level overrides', async () => {
+    savePhotoPrefs({ lastIsPhotos: true });
+    const onPlay = vi.fn();
+    const onPhotos = vi.fn();
+    render(<MenuScreen onPlay={onPlay} onPhotos={onPhotos} />);
+    expect(screen.getByRole('button', { name: 'Moje zdjęcia' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('radio', { name: /Łatwy/ })).not.toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Graj' }));
+    expect(onPhotos).toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('radio', { name: /Trudny/ }));
+    expect(screen.getByRole('button', { name: 'Moje zdjęcia' })).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(screen.getByRole('button', { name: 'Graj' }));
+    expect(onPlay).toHaveBeenCalledWith('trudny');
   });
 });

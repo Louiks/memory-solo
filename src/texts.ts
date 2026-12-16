@@ -1,3 +1,5 @@
+const photoWord = (n: number) => (n === 1 ? 'zdjęcie' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'zdjęcia' : 'zdjęć');
+
 /** All user-visible UI strings (Polish). */
 export const texts = {
   appName: 'Memory',
@@ -61,6 +63,15 @@ export const texts = {
     play: 'Graj',
     importing: 'Przetwarzanie zdjęć…',
     imported: (n: number) => `Dodano zdjęć: ${n}`,
+    importedWithBack: (n: number) => (n === 0 ? 'Dodano tył kart' : `Dodano ${n} ${photoWord(n)} i tył kart`),
+    backTitle: 'Tył kart',
+    backAdd: 'Dodaj tył kart',
+    backChange: 'Zmień tył kart',
+    backRemove: 'Usuń tył kart',
+    backPreview: 'Podgląd tyłu kart',
+    backNone: 'Brak własnego tyłu - używany jest domyślny.',
+    backUseAll: 'Użyj tego tyłu na wszystkich poziomach',
+    backSaved: 'Zapisano tył kart.',
     importFailed: (n: number) => `Nie udało się wczytać plików: ${n}`,
     nothingFound: 'Nie znaleziono żadnych zdjęć.',
     storageError: 'Nie udało się zapisać zdjęć na tym urządzeniu.',

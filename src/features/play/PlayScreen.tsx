@@ -6,6 +6,7 @@ import { formatTime } from './format';
 import { loadTally, outcomeOf, recordOutcome, saveTally } from '../versus/versus';
 import { SoundToggle } from '../sound/SoundToggle';
 import { useGameSounds } from '../sound/store';
+import { useCardBack } from '../photos/useCardBack';
 import { Table } from './Table';
 import { useGame, type PhotoSpec } from './useGame';
 import { WinOverlay } from './WinOverlay';
@@ -22,6 +23,7 @@ interface Props {
 export function PlayScreen({ initialDifficulty, initialVersus = false, photos, onMenu }: Props = {}) {
   const { state, seed, difficulty, elapsed, flip, start, locked } = useGame(initialDifficulty, initialVersus, photos);
   const levelId = photos ? photoLevelId(photos.pairs) : difficulty;
+  const backUrl = useCardBack(photos !== undefined);
   const [isRecord, setIsRecord] = useState(false);
 
   useEffect(() => {
@@ -60,7 +62,7 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
         <SoundToggle />
         <button type="button" className="hud__new" aria-label={texts.newGame} title={texts.newGame} onClick={() => start(difficulty)}>↻</button>
       </header>
-      <Table cards={state.cards} seed={seed} onFlip={flip} locked={locked} followFlips={locked} square={photos !== undefined} />
+      <Table cards={state.cards} seed={seed} onFlip={flip} locked={locked} followFlips={locked} square={photos !== undefined} backUrl={backUrl} />
       {state.phase === 'won' && (
         <WinOverlay
           moves={state.moves}

@@ -49,4 +49,32 @@ describe('photo store (IndexedDB)', () => {
     await createPhotoStore(factory).add([{ data: bytes(9), type: 'image/jpeg' }]);
     expect(await createPhotoStore(factory).list()).toHaveLength(1);
   });
+
+  it('stores, replaces and removes the card back apart from the photos', async () => {
+    expect(await store.getBack()).toBeNull();
+    await store.add([{ data: bytes(1), type: 'image/jpeg' }]);
+    await store.setBack({ data: bytes(7, 7), type: 'image/png' });
+    await store.setBack({ data: bytes(8), type: 'image/jpeg' });
+    const b = await store.getBack();
+    expect(b?.type).toBe('image/jpeg');
+    expect(new Uint8Array(b!.data)).toEqual(new Uint8Array([8]));
+    expect(await store.list()).toHaveLength(1);
+    await store.clear();
+    expect(await store.getBack()).not.toBeNull();
+    await store.removeBack();
+    expect(await store.getBack()).toBeNull();
+  });
+
+  it('upgrades a v1 database (photos only) keeping the photos', async () => {
+    const factory = new IDBFactory();
+    await new Promise<void>((res) => {
+      const r = factory.open(PHOTO_DB_NAME, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id', autoIncrement: true }).add({ data: bytes(5), type: 'image/jpeg', createdAt: 0 });
+      r.onsuccess = () => { r.result.close(); res(); };
+    });
+    const s = createPhotoStore(factory);
+    expect(await s.list()).toHaveLength(1);
+    await s.setBack({ data: bytes(1), type: 'image/jpeg' });
+    expect(await s.getBack()).not.toBeNull();
+  });
 });
