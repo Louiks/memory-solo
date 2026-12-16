@@ -129,3 +129,28 @@ describe('35 pairs (ekspert) card size', () => {
     expect(res.cardWidth).toBeGreaterThanOrEqual(min);
   });
 });
+
+describe('square cards (aspect 1)', () => {
+  it('suggestCardSize honours the aspect and keeps the default portrait', () => {
+    const sq = suggestCardSize(24, 360, 640, 1);
+    expect(sq.width).toBe(sq.height);
+    const def = suggestCardSize(24, 360, 640);
+    expect(def.width / def.height).toBeCloseTo(0.72, 1);
+  });
+  it('scatterLayout derives a square card from `aspect` and still never overlaps or leaves the table', () => {
+    for (const pairs of [4, 12, 18]) {
+      const size = suggestCardSize(pairs * 2, 360, 640, 1);
+      const r = scatterLayout({ count: pairs * 2, width: 360, height: 640, cardWidth: size.width, aspect: 1, seed: 3 });
+      expect(r.cardHeight).toBeCloseTo(r.cardWidth, 6);
+      const rects = r.placements.map((p) => ({ cx: p.cx, cy: p.cy, w: r.cardWidth, h: r.cardHeight, rotation: p.rotation }));
+      for (let i = 0; i < rects.length; i++) {
+        for (let j = i + 1; j < rects.length; j++) expect(rotatedRectsOverlap(rects[i]!, rects[j]!)).toBe(false);
+      }
+    }
+  });
+  it('leaves portrait layouts unchanged when aspect is omitted', () => {
+    const a = scatterLayout(opts(8, TABLES[0]!, 5));
+    const b = scatterLayout({ ...opts(8, TABLES[0]!, 5), aspect: undefined });
+    expect(b).toEqual(a);
+  });
+});

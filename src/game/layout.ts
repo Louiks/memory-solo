@@ -24,7 +24,10 @@ export interface ScatterOptions {
   height: number;
   /** Requested card size in px; shrunk if cards cannot fit. */
   cardWidth: number;
-  cardHeight: number;
+  /** Requested card height; omit to derive it from `aspect` (default portrait CARD_ASPECT). */
+  cardHeight?: number;
+  /** width / height of a card; used when `cardHeight` is omitted (1 = square photo cards). */
+  aspect?: number;
   seed: number;
   /** Min free space between cards, px (default 4). */
   gap?: number;
@@ -100,11 +103,11 @@ export function rotatedRectsOverlap(a: RotRect, b: RotRect): boolean {
 }
 
 /** A card size that comfortably fits `count` cards on the table (~40% fill), portrait, capped. */
-export function suggestCardSize(count: number, width: number, height: number): { width: number; height: number } {
+export function suggestCardSize(count: number, width: number, height: number, aspect = CARD_ASPECT): { width: number; height: number } {
   const n = Math.max(1, count);
-  const h = Math.sqrt((width * height * 0.4) / (n * CARD_ASPECT));
-  const cappedH = Math.min(h, 220, (width * 0.4) / CARD_ASPECT);
-  return { width: Math.round(cappedH * CARD_ASPECT), height: Math.round(cappedH) };
+  const h = Math.sqrt((width * height * 0.4) / (n * aspect));
+  const cappedH = Math.min(h, 220, (width * 0.4) / aspect);
+  return { width: Math.round(cappedH * aspect), height: Math.round(cappedH) };
 }
 
 const CANDIDATES_PER_CARD = 14;
@@ -115,7 +118,9 @@ const SHRINK = 0.93;
 const DENSE_SHRINK = 0.98;
 const MIN_SCALE = 0.15;
 
-function attempt(o: Required<Omit<ScatterOptions, 'anchors'>> & { anchors?: readonly NormPoint[] }, cw: number, ch: number): Placement[] | null {
+type Resolved = Required<Omit<ScatterOptions, 'anchors' | 'aspect' | 'cardHeight'>> & { cardHeight: number; anchors?: readonly NormPoint[] };
+
+function attempt(o: Resolved, cw: number, ch: number): Placement[] | null {
   const rng = mulberry32(o.seed);
   // Rotations come from a separate stream so they never depend on position search or table size.
   const rotRng = mulberry32(o.seed ^ 0x9e3779b9);
@@ -186,7 +191,8 @@ function attempt(o: Required<Omit<ScatterOptions, 'anchors'>> & { anchors?: read
  * If the requested size cannot fit, the card size is shrunk until it does.
  */
 export function scatterLayout(options: ScatterOptions): ScatterResult {
-  const o = { gap: 4, margin: 4, maxRotation: 15, ...options };
+  const { aspect = CARD_ASPECT, ...rest } = options;
+  const o: Resolved = { gap: 4, margin: 4, maxRotation: 15, ...rest, cardHeight: options.cardHeight ?? options.cardWidth / aspect };
   if (o.count <= 0) return { placements: [], cardWidth: o.cardWidth, cardHeight: o.cardHeight, scale: 1 };
 
   let scale = 1;
