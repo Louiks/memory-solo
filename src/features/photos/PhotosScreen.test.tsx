@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { strToU8, zipSync } from 'fflate';
 import { PhotosScreen } from './PhotosScreen';
 import { loadPhotoPrefs } from './prefs';
+import { encryptVault } from './vault';
 import type { PhotoStore, StoredPhoto } from './store';
 
 vi.mock('./image', () => ({
@@ -110,5 +111,35 @@ describe('card back and one-tap zip', () => {
     await userEvent.upload(screen.getByTestId('photo-input'), zipFile(cards(6)));
     await screen.findByText('Zdjęcia: 6');
     expect(loadPhotoPrefs()).toMatchObject({ lastIsPhotos: true, preselected: true });
+  });
+});
+
+describe('password photos', () => {
+  const bundle = async (pw: string) => encryptVault(zipSync({ ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`0${i + 1}.jpg`, new Uint8Array([i + 1])])), 'tyl.jpg': new Uint8Array([9]) }), pw);
+
+  it('wrong password shows a message and adds nothing', async () => {
+    const loadVault = async () => bundle('dummy-ok');
+    render(<PhotosScreen store={fakeStore(0)} loadVault={loadVault} onPlay={vi.fn()} onBack={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText('Hasło'), 'zle');
+    await userEvent.click(screen.getByRole('button', { name: 'Odblokuj' }));
+    expect(await screen.findByText('Nieprawidłowe hasło.')).toBeInTheDocument();
+    expect(screen.getByText('Zdjęcia: 0')).toBeInTheDocument();
+  });
+
+  it('right password imports cards and the back, preselects the photo level', async () => {
+    const b = await bundle('dummy-ok');
+    render(<PhotosScreen store={fakeStore(0)} loadVault={async () => b} onPlay={vi.fn()} onBack={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText('Hasło'), 'dummy-ok');
+    await userEvent.click(screen.getByRole('button', { name: 'Odblokuj' }));
+    await screen.findByText('Zdjęcia: 6', undefined, { timeout: 5000 });
+    expect(screen.getByRole('status')).toHaveTextContent('Dodano 6 zdjęć i tył kart');
+    expect(loadPhotoPrefs().lastIsPhotos).toBe(true);
+  });
+
+  it('missing bundle says unavailable', async () => {
+    render(<PhotosScreen store={fakeStore(0)} loadVault={async () => null} onPlay={vi.fn()} onBack={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText('Hasło'), 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Odblokuj' }));
+    expect(await screen.findByText(/nie są dostępne/)).toBeInTheDocument();
   });
 });

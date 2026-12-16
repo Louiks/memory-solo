@@ -11,6 +11,7 @@ import { SheetDialog } from './SheetDialog';
 import { createPhotoStore, type NewPhoto, type PhotoStore, type StoredPhoto } from './store';
 import { clampPairs, MIN_PAIRS, pairOptions } from './subset';
 import { forgetAllPhotoUrls, forgetPhotoUrl, photoUrl } from './urls';
+import { BadBundleError, decryptVault, fetchVault, WrongPasswordError } from './vault';
 import { extractImagesFromZip, isImageName, isZipName, splitBack } from './zip';
 
 interface Props {
@@ -18,11 +19,13 @@ interface Props {
   onBack: () => void;
   /** Injected in tests. */
   store?: PhotoStore;
+  /** Injected in tests: loads the encrypted bundle (null: none on this site). */
+  loadVault?: () => Promise<Uint8Array | null>;
 }
 
 const isImage = (f: File) => f.type.startsWith('image/') || isImageName(f.name);
 
-export function PhotosScreen({ onPlay, onBack, store: injected }: Props) {
+export function PhotosScreen({ onPlay, onBack, store: injected, loadVault = fetchVault }: Props) {
   const store = useMemo(() => injected ?? createPhotoStore(), [injected]);
   const [photos, setPhotos] = useState<StoredPhoto[]>([]);
   const [choice, setChoice] = useState(12);
@@ -32,6 +35,7 @@ export function PhotosScreen({ onPlay, onBack, store: injected }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const backInput = useRef<HTMLInputElement>(null);
   const [back, setBack] = useState<NewPhoto | null>(null);
+  const [password, setPassword] = useState('');
   const [backAll, setBackAll] = useState(() => loadPhotoPrefs().backAll);
   const [scores] = useState(() => loadScores());
   const [tally] = useState(() => loadTally());
@@ -62,6 +66,48 @@ export function PhotosScreen({ onPlay, onBack, store: injected }: Props) {
     }
   };
 
+  /** Zip bytes -> card photos plus the back (tyl* / back*); shared by the file import and the password bundle. */
+  const readZip = async (bytes: Uint8Array) => {
+    const { back: zipBack, cards } = splitBack(extractImagesFromZip(bytes));
+    const items: NewPhoto[] = [];
+    let back: NewPhoto | null = null;
+    let failed = cards.length === 0 && !zipBack ? 1 : 0;
+    if (zipBack) {
+      try {
+        back = await backPhoto(new Blob([zipBack.data], { type: zipBack.type }));
+      } catch {
+        failed++;
+      }
+    }
+    for (const img of cards) {
+      try {
+        items.push(await squarePhoto(new Blob([img.data], { type: img.type })));
+      } catch {
+        failed++;
+      }
+    }
+    return { items, back, failed };
+  };
+
+  const unlock = async () => {
+    if (!password || busy) return;
+    setBusy(true);
+    setMessage(texts.photos.vaultUnlocking);
+    try {
+      const bundle = await loadVault();
+      if (!bundle) {
+        setMessage(texts.photos.vaultUnavailable);
+      } else {
+        const z = await readZip(await decryptVault(bundle, password));
+        setPassword('');
+        await save(z.items, z.failed, z.back);
+      }
+    } catch (e) {
+      setMessage(e instanceof WrongPasswordError ? texts.photos.vaultWrong : e instanceof BadBundleError ? texts.photos.vaultUnavailable : texts.photos.storageError);
+    }
+    setBusy(false);
+  };
+
   const onFiles = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.target.value = '';
@@ -75,22 +121,10 @@ export function PhotosScreen({ onPlay, onBack, store: injected }: Props) {
     for (const f of files) {
       try {
         if (isZipName(f.name)) {
-          const { back: zipBack, cards } = splitBack(extractImagesFromZip(new Uint8Array(await f.arrayBuffer())));
-          if (cards.length === 0 && !zipBack) failed++;
-          if (zipBack) {
-            try {
-              newBack = await backPhoto(new Blob([zipBack.data], { type: zipBack.type }));
-            } catch {
-              failed++;
-            }
-          }
-          for (const img of cards) {
-            try {
-              items.push(await squarePhoto(new Blob([img.data], { type: img.type })));
-            } catch {
-              failed++;
-            }
-          }
+          const z = await readZip(new Uint8Array(await f.arrayBuffer()));
+          items.push(...z.items);
+          newBack = z.back ?? newBack;
+          failed += z.failed;
         } else if (isImage(f)) {
           items.push(await squarePhoto(f));
         } else failed++;
@@ -193,6 +227,14 @@ export function PhotosScreen({ onPlay, onBack, store: injected }: Props) {
         <label className="photos__check">
           <input type="checkbox" checked={backAll} onChange={(e) => toggleBackAll(e.target.checked)} /> {texts.photos.backUseAll}
         </label>
+      </section>
+
+      <section className="photos__back" aria-label={texts.photos.vaultTitle}>
+        <h2 className="photos__sub">{texts.photos.vaultTitle}</h2>
+        <form className="photos__row" onSubmit={(e) => { e.preventDefault(); void unlock(); }}>
+          <input type="password" className="photos__pw" autoComplete="off" aria-label={texts.photos.vaultPassword} placeholder={texts.photos.vaultPassword} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button type="submit" className="photos__btn" disabled={busy || !password}>{texts.photos.vaultUnlock}</button>
+        </form>
       </section>
 
       {sheetFile && <SheetDialog file={sheetFile} onCut={addCut} onSingle={addSingle} onCancel={() => setSheetFile(null)} />}
