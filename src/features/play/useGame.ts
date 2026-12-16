@@ -29,7 +29,6 @@ export function useGame(initialDifficulty: DifficultyId = 'latwy', initialVersus
   const [pausedTotal, setPausedTotal] = useState(0);
   const started = state.startedAt !== null;
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- mirror the pause flag into the frozen clock */
     if (paused) {
       pausedAt.current = Date.now();
       setFrozenAt(pausedAt.current);
@@ -40,7 +39,6 @@ export function useGame(initialDifficulty: DifficultyId = 'latwy', initialVersus
       setPausedTotal((t) => t + spent);
       setNow(Date.now());
     }
-    /* eslint-enable react-hooks/set-state-in-effect */
   }, [paused, started]);
 
   useEffect(() => {
