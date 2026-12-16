@@ -13,6 +13,9 @@ export const texts = {
     moves: 'Ruchy',
     time: 'Czas',
     timeIcon: '⏱',
+    missed: 'Przeoczone',
+    missedIcon: '👁',
+    missedLabel: (n: number) => `Przeoczone pary: ${n}`,
   },
   mode: {
     label: 'Tryb gry',
@@ -82,6 +85,7 @@ export const texts = {
     playAgain: 'Zagraj ponownie',
     menu: 'Menu',
     newRecord: 'Nowy rekord!',
+    missed: (n: number) => `Przeoczone pary: ${n}`,
     movesLabel: 'Ruchy',
     timeLabel: 'Czas',
   },

@@ -35,6 +35,8 @@ export interface GameState {
   pairs: [number, number];
   /** Ids of every card that has ever been face up, in order of first reveal. */
   seen: number[];
+  /** Human's missed pairs: first card's partner was already seen and still on the table, yet the second card was not it. */
+  missed: number;
 }
 
 export type GameAction =
@@ -56,7 +58,15 @@ export function initGame(deck: Card[], versus = false): GameState {
     currentPlayer: 0,
     pairs: [0, 0],
     seen: [],
+    missed: 0,
   };
+}
+
+/** True when flipping `second` after `first` is a missed pair: the partner of `first` was seen earlier (before this turn's second flip) and is not `second`. */
+export function isMissedPair(seenBefore: readonly number[], cards: readonly CardState[], first: CardState, second: CardState): boolean {
+  if (first.pairId === second.pairId) return false;
+  const partner = cards.find((c) => c.pairId === first.pairId && c.id !== first.id);
+  return partner !== undefined && partner.status !== 'matched' && seenBefore.includes(partner.id);
 }
 
 export function elapsedMs(state: GameState, now: number): number {
@@ -95,7 +105,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const moves = state.moves + 1;
       if (first.pairId !== card.pairId) {
         const currentPlayer: Player = state.versus ? (state.currentPlayer === 0 ? 1 : 0) : state.currentPlayer;
-        return { ...base, moves, currentPlayer, pendingMismatch: [first.id, card.id] };
+        const missed = state.currentPlayer === 0 && isMissedPair(state.seen, state.cards, first, card) ? state.missed + 1 : state.missed;
+        return { ...base, moves, missed, currentPlayer, pendingMismatch: [first.id, card.id] };
       }
       const matchedPairs = state.matchedPairs + 1;
       const won = matchedPairs === state.totalPairs;

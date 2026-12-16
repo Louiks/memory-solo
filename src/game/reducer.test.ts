@@ -149,3 +149,75 @@ describe('gameReducer versus mode', () => {
     expect(s.pairs).toEqual([2, 0]);
   });
 });
+
+describe('missed pairs', () => {
+  const run = (s: GameState, ids: number[]): GameState => {
+    let t = 1;
+    for (const id of ids) {
+      s = gameReducer(s, { type: 'flip', cardId: id, now: t++ });
+      if (s.pendingMismatch) s = gameReducer(s, { type: 'hideMismatch' });
+    }
+    return s;
+  };
+  const p = (s: GameState, n: number) => pairOf(s, n) as [number, number];
+
+  it('seen match flipped wrong counts +1', () => {
+    const s0 = start(3);
+    const [a1, a2] = p(s0, 0);
+    const [b1] = p(s0, 1);
+    const [c1] = p(s0, 2);
+    // a1,b1 seen; c1,a2 seen (a2's partner a1 is seen but a2 is flipped second); now a1 first, c1 second: partner a2 seen -> missed
+    expect(run(s0, [a1, b1, c1, a2]).missed).toBe(0); // c1 partner unseen
+    expect(run(s0, [a1, b1, c1, a2, a1, c1]).missed).toBe(1);
+  });
+
+  it('unseen match counts 0', () => {
+    const s0 = start(3);
+    expect(run(s0, [p(s0, 0)[0], p(s0, 1)[0]]).missed).toBe(0);
+  });
+
+  it('the right match counts 0', () => {
+    const s0 = start(3);
+    const [a1, a2] = p(s0, 0);
+    expect(run(s0, [a1, p(s0, 1)[0], a1, a2]).missed).toBe(0);
+  });
+
+  it('first card seen before and its partner too counts', () => {
+    const s0 = start(3);
+    const [a1, a2] = p(s0, 0);
+    const [b1] = p(s0, 1);
+    const [c1] = p(s0, 2);
+    const seenBoth = run(s0, [a1, b1, a2, c1]); // a1 seen, a2 seen; a2 first had a seen partner (a1) -> 1
+    expect(seenBoth.seen).toEqual(expect.arrayContaining([a1, a2]));
+    const s = run(seenBoth, [a1, c1]);
+    expect(s.missed).toBe(seenBoth.missed + 1);
+  });
+
+  it('bot turns never count', () => {
+    const s0 = initGame(createDeck(3, 1), true);
+    const [a1, a2] = p(s0, 0);
+    const [b1] = p(s0, 1);
+    const [c1] = p(s0, 2);
+    let s = run(s0, [a1, b1]); // human mismatch -> bot
+    expect(s.currentPlayer).toBe(1);
+    s = run(s, [c1, a2]); // bot mismatch
+    s = run(s, [c1, b1]); // human: c1 partner unseen -> 0
+    expect(s.missed).toBe(0);
+    expect(s.currentPlayer).toBe(1);
+    s = run(s, [a1, c1]); // bot flips seen-partner card wrong: not counted
+    expect(s.currentPlayer).toBe(0);
+    expect(s.missed).toBe(0);
+  });
+
+  it('versus: human counts on own turn', () => {
+    const s0 = initGame(createDeck(3, 1), true);
+    const [a1, a2] = p(s0, 0);
+    const [b1] = p(s0, 1);
+    const [c1] = p(s0, 2);
+    let s = run(s0, [a1, b1]); // human
+    s = run(s, [c1, a2]); // bot
+    expect(s.currentPlayer).toBe(0);
+    s = run(s, [a1, c1]); // human: a2 seen -> missed
+    expect(s.missed).toBe(1);
+  });
+});

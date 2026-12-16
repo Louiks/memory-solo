@@ -25,6 +25,7 @@ describe('PlayScreen', () => {
     await userEvent.click(cards[0]!);
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(11);
     expect(screen.getByText(/Ruchy 0/)).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Przeoczone pary: 0' })).toBeInTheDocument();
   });
 });
 
@@ -227,5 +228,6 @@ describe('PlayScreen game menu', () => {
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(16);
     expect(screen.getByText('Średni')).toBeInTheDocument();
     expect(screen.getByText(/Ruchy 0/)).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Przeoczone pary: 0' })).toBeInTheDocument();
   });
 });

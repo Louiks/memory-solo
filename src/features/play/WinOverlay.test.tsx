@@ -9,14 +9,19 @@ describe('WinOverlay', () => {
     ['loss', [2, 4], 'Przegrałeś'],
     ['draw', [3, 3], 'Remis'],
   ] as const)('versus %s', (outcome, pairs, title) => {
-    render(<WinOverlay moves={9} time="0:10" isRecord versus={{ outcome, pairs: [...pairs] }} onAgain={noop} onMenu={noop} />);
+    render(<WinOverlay moves={9} time="0:10" isRecord missed={2} versus={{ outcome, pairs: [...pairs] }} onAgain={noop} onMenu={noop} />);
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     expect(screen.getByText(`Wynik: Ty ${pairs[0]} : ${pairs[1]} Komputer.`)).toBeInTheDocument();
     expect(screen.queryByText('Nowy rekord!')).toBeNull();
   });
   it('solo keeps the original title and record', () => {
-    render(<WinOverlay moves={9} time="0:10" isRecord onAgain={noop} onMenu={noop} />);
+    render(<WinOverlay moves={9} time="0:10" isRecord missed={0} onAgain={noop} onMenu={noop} />);
     expect(screen.getByRole('heading', { name: 'Brawo!' })).toBeInTheDocument();
     expect(screen.getByText('Nowy rekord!')).toBeInTheDocument();
+  });
+
+  it('shows the missed pairs count', () => {
+    render(<WinOverlay moves={9} time="0:10" isRecord={false} missed={3} onAgain={noop} onMenu={noop} />);
+    expect(screen.getByText('Przeoczone pary: 3')).toBeInTheDocument();
   });
 });

@@ -59,6 +59,9 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
         ) : (
           <span className="hud__pill hud__pill--solo">{texts.hud.moves} {state.moves}</span>
         )}
+        <span key={state.missed} className={`hud__missed${state.missed > 0 ? ' hud__missed--flash' : ''}`} role="status" aria-label={texts.hud.missedLabel(state.missed)}>
+          <span aria-hidden="true">{texts.hud.missedIcon} {state.missed}</span>
+        </span>
         <span className="hud__stat" aria-label={`${texts.hud.time}: ${formatTime(elapsed)}`}><span aria-hidden="true">{texts.hud.timeIcon} {formatTime(elapsed)}</span></span>
         <SoundToggle />
         <button type="button" className="hud__menu" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>{texts.gameMenu.open}</button>
@@ -79,6 +82,7 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
           moves={state.moves}
           time={formatTime(elapsed)}
           isRecord={isRecord}
+          missed={state.missed}
           versus={state.versus ? { outcome: outcomeOf(state.pairs), pairs: state.pairs } : undefined}
           onAgain={() => start(difficulty)}
           onMenu={onMenu ?? (() => start(difficulty))}
