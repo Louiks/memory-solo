@@ -1,35 +1,48 @@
-import { DIFFICULTIES, type DifficultyId } from '../../game/types';
+import { useEffect, useState } from 'react';
+import type { DifficultyId } from '../../game/types';
+import { loadScores, recordResult, saveScores } from '../scores/scores';
 import { texts } from '../../texts';
 import { formatTime } from './format';
 import { Table } from './Table';
 import { useGame } from './useGame';
+import { WinOverlay } from './WinOverlay';
 
-export function PlayScreen() {
-  const { state, seed, difficulty, elapsed, flip, start } = useGame();
+interface Props {
+  initialDifficulty?: DifficultyId;
+  onMenu?: () => void;
+}
+
+export function PlayScreen({ initialDifficulty, onMenu }: Props = {}) {
+  const { state, seed, difficulty, elapsed, flip, start } = useGame(initialDifficulty);
+  const [isRecord, setIsRecord] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync flag with game phase after persisting
+    if (state.phase !== 'won') return setIsRecord(false);
+    const r = recordResult(loadScores(), difficulty, { moves: state.moves, timeMs: Math.max(1, Math.round(elapsed)) });
+    if (r.isRecord) saveScores(undefined, r.scores);
+    setIsRecord(r.isRecord);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- record once when the game is won
+  }, [state.phase]);
+
   return (
     <main className="screen">
       <header className="hud">
-        <label className="hud__level">
-          <span>{texts.difficulty.label}</span>
-          <select value={difficulty} onChange={(e) => start(e.target.value as DifficultyId)}>
-            {DIFFICULTIES.map((d) => (
-              <option key={d.id} value={d.id}>
-                {texts.difficulty[d.id]}
-              </option>
-            ))}
-          </select>
-        </label>
+        {onMenu && <button type="button" className="hud__menu" onClick={onMenu}>{texts.menu.backToMenu}</button>}
+        <span className="hud__level">{texts.difficulty[difficulty]}</span>
         <span className="hud__stat">{texts.hud.moves}: {state.moves}</span>
         <span className="hud__stat">{texts.hud.time}: {formatTime(elapsed)}</span>
         <button type="button" className="hud__new" onClick={() => start(difficulty)}>{texts.newGame}</button>
       </header>
       <Table cards={state.cards} seed={seed} onFlip={flip} />
       {state.phase === 'won' && (
-        <div className="win" role="dialog" aria-label={texts.win.title}>
-          <h2>{texts.win.title}</h2>
-          <p>{texts.win.summary(state.moves, formatTime(elapsed))}</p>
-          <button type="button" onClick={() => start(difficulty)}>{texts.win.playAgain}</button>
-        </div>
+        <WinOverlay
+          moves={state.moves}
+          time={formatTime(elapsed)}
+          isRecord={isRecord}
+          onAgain={() => start(difficulty)}
+          onMenu={onMenu ?? (() => start(difficulty))}
+        />
       )}
     </main>
   );

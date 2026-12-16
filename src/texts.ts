@@ -13,6 +13,17 @@ export const texts = {
     time: 'Czas',
   },
   newGame: 'Nowa gra',
+  menu: {
+    title: 'Memory',
+    subtitle: 'Znajdź wszystkie pary',
+    pickLevel: 'Wybierz poziom',
+    play: 'Graj',
+    pairs: (n: number) => `${n} par`,
+    noScore: 'Brak wyniku',
+    best: (moves: number | undefined, time: string | undefined) =>
+      [moves !== undefined ? `${moves} ruchów` : null, time ?? null].filter(Boolean).join(' · ') || 'Brak wyniku',
+    backToMenu: 'Menu',
+  },
   cardBack: 'Zakryta karta',
   cardFace: (symbol: string) => `Karta ${symbol}`,
   cardMatched: (symbol: string) => `Dobrana karta ${symbol}`,
@@ -21,5 +32,9 @@ export const texts = {
     title: 'Brawo!',
     summary: (moves: number, time: string) => `Wszystkie pary odnalezione w ${moves} ruchach, czas ${time}.`,
     playAgain: 'Zagraj ponownie',
+    menu: 'Menu',
+    newRecord: 'Nowy rekord!',
+    movesLabel: 'Ruchy',
+    timeLabel: 'Czas',
   },
 } as const;
