@@ -1,0 +1,39 @@
+# Memory (memory-solo)
+
+Original offline single-player "Memory" (pairs matching) card game. Mobile, portrait-first PWA. UI texts in Polish.
+
+## Stack
+Vite + React + TypeScript (strict), Vitest + @testing-library/react, ESLint, PWA via vite-plugin-pwa (offline, installable, manifest name "Memory", lang pl).
+
+## Commands
+- `npm run dev` - dev server
+- `npm test` - vitest (single run); `npm run test:watch`
+- `npm run typecheck` - tsc
+- `npm run lint` - eslint
+- `npm run build` - typecheck + production build (+ service worker)
+- `node scripts/make-icons.mjs` - regenerates placeholder PWA PNG icons
+
+## Structure
+- `src/game/` - pure domain logic, no React, fully unit-tested
+  - `types.ts` difficulties (latwy 6, sredni 8, trudny 10, mistrz 15 pairs), Card
+  - `rng.ts` seeded PRNG + shuffle; `deck.ts` createDeck + emoji SYMBOLS
+  - `reducer.ts` game state reducer (flip / hideMismatch / restart), elapsedMs
+  - `layout.ts` scatter layout (positions + rotations)
+- `src/features/<name>/` - UI features (currently `play/`: table, cards, game screen). New features (menu, best scores, sound) go here.
+- `src/texts.ts` - ALL user-visible Polish strings.
+- `src/test/setup.ts` - vitest setup.
+
+## HARD requirement: scattered cards
+Cards lie scattered on a table like in real life: random positions with slight random rotation (about +-15 deg). NOT a grid. No card may overlap another enough to hide it (each fully tappable; small gaps OK), all fully inside the visible table area for the current viewport. Layout is recomputed on resize/orientation change while keeping relative placement stable (normalized anchors passed back into `scatterLayout`). If cards do not fit, card size shrinks. Do not replace this with a grid.
+
+## Rules
+- Tests first for logic (TDD); UI gets component tests where sensible.
+- Commit after each green step (typecheck + lint + test + build green). Single-line Conventional Commits, no co-author trailers.
+- Strict TS; no `any`. Polish strings only via `src/texts.ts`.
+- Game logic stays pure; timers (mismatch flip-back delay, clock) live in the UI layer.
+
+## Deploy (GitHub Pages)
+- Repo: https://github.com/Louiks/memory-solo (public). Live: https://louiks.github.io/memory-solo/
+- Vite `base` is `/memory-solo/`; the PWA manifest `start_url`/`scope`/`id` use the same base, so the service worker is scoped to it. Change `BASE` in `vite.config.ts` if the repo is renamed.
+- `.github/workflows/deploy.yml`: on push to `main` -> `npm ci`, lint, test, build, then `upload-pages-artifact` + `deploy-pages`. Pages source is "GitHub Actions".
+- Push after every green commit; check with `gh run list` / `gh run watch`.
