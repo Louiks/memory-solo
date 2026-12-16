@@ -108,6 +108,24 @@ describe('PlayScreen versus mode', () => {
     expect(screen.getByText(/^Ty \d+$/)).toHaveAttribute('aria-current', 'true');
   });
 
+  it('chip does not count the cards of the computer\'s lucky first-sight pair', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.1125); // with this deck the computer's first two (unseen) flips match
+    const luckyDeck = createDeck(6, Math.floor(0.1125 * 2 ** 32));
+    const luckyIds = (pairId: number) => luckyDeck.filter((c) => c.pairId === pairId).map((c) => c.id);
+    const user = setup();
+    render(<PlayScreen initialVersus />);
+    await user.click(cardButtons()[luckyIds(0)[0]!]!);
+    await user.click(cardButtons()[luckyIds(1)[0]!]!);
+    const chip = () => screen.getByRole('status', { name: /^Komputer pamięta karty/ }).getAttribute('aria-label');
+    advance(1000); // mismatch flips back
+    expect(chip()).toBe('Komputer pamięta karty: 2');
+    advance(700); // computer flips an unseen card
+    expect(chip()).toBe('Komputer pamięta karty: 3');
+    advance(700); // its partner: a lucky pair
+    expect(screen.getByText('1', { selector: '.hud__player--bot' })).toBeInTheDocument();
+    expect(chip()).toBe('Komputer pamięta karty: 2');
+  });
+
   it('clears the bot timers when the screen unmounts mid computer turn', async () => {
     const user = setup();
     const { unmount } = render(<PlayScreen initialVersus />);

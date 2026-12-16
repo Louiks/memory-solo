@@ -248,3 +248,39 @@ describe('rememberedCards', () => {
     expect(s.matchedPairs).toBe(1);
   });
 });
+
+describe('rememberedCards after the computer\'s lucky first-sight pair', () => {
+  const s0 = initGame(createDeck(4, 1), true);
+  const f = (s: GameState, id: number) => gameReducer(s, { type: 'flip', cardId: id, now: 1 });
+  const ids = (pairId: number) => s0.cards.filter((c) => c.pairId === pairId).map((c) => c.id) as [number, number];
+
+  function botTurn() {
+    const [a1] = ids(0);
+    const [b1] = ids(1);
+    let s = f(f(s0, a1), b1); // human mismatch -> 2 remembered, bot's turn
+    s = gameReducer(s, { type: 'hideMismatch' });
+    expect(s.currentPlayer).toBe(1);
+    return s;
+  }
+
+  it('keeps rememberedCards and rememberedMax unchanged: the matched cards never count', () => {
+    const before = botTurn();
+    const [c1, c2] = ids(2);
+    const mid = f(before, c1);
+    let s = f(mid, c2);
+    expect(s.pairs[1]).toBe(1);
+    expect(rememberedCards(s)).toBe(rememberedCards(before));
+    expect(rememberedCards(s)).toBe(2);
+    expect(s.rememberedMax).toBe(before.rememberedMax);
+    s = gameReducer(s, { type: 'hideMismatch' });
+    expect(s.rememberedMax).toBe(2);
+  });
+
+  it('human lucky pair does not spike the max or the missed counter either', () => {
+    const [c1, c2] = ids(2);
+    const s = f(f(s0, c1), c2);
+    expect(rememberedCards(s)).toBe(0);
+    expect(s.rememberedMax).toBe(0);
+    expect(s.missed).toBe(0);
+  });
+});

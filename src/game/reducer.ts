@@ -87,6 +87,8 @@ export function elapsedMs(state: GameState, now: number): number {
 export function gameReducer(state: GameState, action: GameAction): GameState {
   const next = step(state, action);
   if (next === state || next.seen === state.seen) return next;
+  // A lone face-up card is mid-turn: if the second flip matches it, it leaves memory at once, so it must not set the max.
+  if (next.cards.filter((c) => c.status === 'up').length === 1) return next;
   const remembered = rememberedCards(next);
   return remembered > next.rememberedMax ? { ...next, rememberedMax: remembered } : next;
 }
