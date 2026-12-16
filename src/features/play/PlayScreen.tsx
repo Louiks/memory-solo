@@ -3,6 +3,8 @@ import type { DifficultyId } from '../../game/types';
 import { loadScores, recordResult, saveScores } from '../scores/scores';
 import { texts } from '../../texts';
 import { formatTime } from './format';
+import { SoundToggle } from '../sound/SoundToggle';
+import { useGameSounds } from '../sound/store';
 import { Table } from './Table';
 import { useGame } from './useGame';
 import { WinOverlay } from './WinOverlay';
@@ -25,6 +27,7 @@ export function PlayScreen({ initialDifficulty, onMenu }: Props = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- record once when the game is won
   }, [state.phase]);
 
+  useGameSounds(state);
   return (
     <main className="screen">
       <header className="hud">
@@ -32,6 +35,7 @@ export function PlayScreen({ initialDifficulty, onMenu }: Props = {}) {
         <span className="hud__level">{texts.difficulty[difficulty]}</span>
         <span className="hud__stat">{texts.hud.moves}: {state.moves}</span>
         <span className="hud__stat">{texts.hud.time}: {formatTime(elapsed)}</span>
+        <SoundToggle />
         <button type="button" className="hud__new" onClick={() => start(difficulty)}>{texts.newGame}</button>
       </header>
       <Table cards={state.cards} seed={seed} onFlip={flip} />

@@ -24,6 +24,10 @@ export const texts = {
       [moves !== undefined ? `${moves} ruchów` : null, time ?? null].filter(Boolean).join(' · ') || 'Brak wyniku',
     backToMenu: 'Menu',
   },
+  sound: {
+    turnOn: 'Włącz dźwięk',
+    turnOff: 'Wyłącz dźwięk',
+  },
   cardBack: 'Zakryta karta',
   cardFace: (symbol: string) => `Karta ${symbol}`,
   cardMatched: (symbol: string) => `Dobrana karta ${symbol}`,

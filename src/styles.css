@@ -32,3 +32,4 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
 .level__pairs { font-size: .9rem; opacity: .75; }
 .level__best { font-size: .8rem; font-variant-numeric: tabular-nums; }
 .menu__play { width: min(100%, 420px); min-height: 64px; margin-top: 8px; border: 0; border-radius: 18px; background: #ffd54a; color: #3a2a14; font: inherit; font-size: 1.6rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,.45); }
+.hud__sound { line-height: 1; }
