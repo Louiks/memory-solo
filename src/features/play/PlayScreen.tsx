@@ -7,6 +7,7 @@ import { loadTally, outcomeOf, recordOutcome, saveTally } from '../versus/versus
 import { SoundToggle } from '../sound/SoundToggle';
 import { useGameSounds } from '../sound/store';
 import { useCardBack } from '../photos/useCardBack';
+import { GameMenu } from './GameMenu';
 import { Table } from './Table';
 import { useGame, type PhotoSpec } from './useGame';
 import { WinOverlay } from './WinOverlay';
@@ -21,7 +22,8 @@ interface Props {
 }
 
 export function PlayScreen({ initialDifficulty, initialVersus = false, photos, onMenu }: Props = {}) {
-  const { state, seed, difficulty, elapsed, flip, start, locked } = useGame(initialDifficulty, initialVersus, photos);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { state, seed, difficulty, elapsed, flip, start, locked } = useGame(initialDifficulty, initialVersus, photos, menuOpen);
   const levelId = photos ? photoLevelId(photos.pairs) : difficulty;
   const backUrl = useCardBack(photos !== undefined);
   const [isRecord, setIsRecord] = useState(false);
@@ -43,8 +45,7 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
   return (
     <main className="screen">
       <header className="hud">
-        {onMenu && <button type="button" className="hud__menu" onClick={onMenu}>{texts.menu.backToMenu}</button>}
-        <span className="hud__level">{photos ? texts.photos.hudLabel(photos.pairs) : texts.difficulty[difficulty]}</span>
+        <span className="hud__level">{texts.difficulty[difficulty]}</span>
         {state.versus ? (
           <span className="hud__score" role="status" aria-label={texts.versus.score(state.pairs[0], state.pairs[1])}>
             <span className={`hud__player hud__player--you${state.currentPlayer === 0 ? ' hud__player--active' : ''}`} aria-current={state.currentPlayer === 0 ? 'true' : undefined}>
@@ -60,9 +61,19 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
         )}
         <span className="hud__stat">{texts.hud.time}: {formatTime(elapsed)}</span>
         <SoundToggle />
-        <button type="button" className="hud__new" aria-label={texts.newGame} title={texts.newGame} onClick={() => start(difficulty)}>↻</button>
+        <button type="button" className="hud__menu" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>{texts.gameMenu.open}</button>
       </header>
       <Table cards={state.cards} seed={seed} onFlip={flip} locked={locked} followFlips={locked} backUrl={backUrl} />
+      {menuOpen && state.phase !== 'won' && (
+        <GameMenu
+          onResume={() => setMenuOpen(false)}
+          onRedeal={() => {
+            start(difficulty);
+            setMenuOpen(false);
+          }}
+          onMain={onMenu}
+        />
+      )}
       {state.phase === 'won' && (
         <WinOverlay
           moves={state.moves}

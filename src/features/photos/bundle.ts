@@ -1,11 +1,12 @@
 import { backPhoto, squarePhoto } from './image';
-import { loadPhotoPrefs, preselectPhotosAfterImport, savePhotoPrefs } from './prefs';
+import { loadPhotoPrefs, savePhotoPrefs } from './prefs';
 import type { NewPhoto, PhotoStore } from './store';
-import { pairOptions } from './subset';
-import { BadBundleError, decryptVault, WrongPasswordError } from './vault';
+import { BadBundleError, bundleHash, decryptVaultWithKey, deriveVaultKey, WrongPasswordError } from './vault';
+import { idbKeyVault, type KeyVault } from './vaultkey';
+import { forgetPhotoUrl } from './urls';
 import { extractImagesFromZip, splitBack } from './zip';
 
-/** Zip bytes -> card photos plus the back (tyl* / back*); shared by the file import and the password bundle. */
+/** Zip bytes -> card photos plus the back (tyl* / back*) of the password bundle. */
 export async function readZip(bytes: Uint8Array) {
   const { back: zipBack, cards } = splitBack(extractImagesFromZip(bytes));
   const items: NewPhoto[] = [];
@@ -29,27 +30,67 @@ export async function readZip(bytes: Uint8Array) {
 }
 
 export type UnlockResult = { ok: true; photos: number } | { ok: false; reason: 'unavailable' | 'wrong' | 'error' };
+export type LoadVault = () => Promise<Uint8Array | null>;
 
-/** The device has the password bundle's cards (unlocked here, or photos were imported before). */
-export const isUnlocked = (): boolean => {
-  const p = loadPhotoPrefs();
-  return p.unlocked || p.preselected;
-};
+/** The device has the bundle's cards (unlocked here, or photos are already stored). */
+export const isUnlocked = (): boolean => loadPhotoPrefs().unlocked;
 
-/** Fetches + decrypts photos.bin and imports the photos and the back into the store; remembers the unlock on this device. */
-export async function unlockBundle(store: PhotoStore, password: string, loadVault: () => Promise<Uint8Array | null>): Promise<UnlockResult> {
+/** Replaces the stored photos (and the back) with the bundle's: new ones go in first, then the old ones are dropped (no duplicates). */
+async function importZip(store: PhotoStore, zip: Uint8Array): Promise<number | null> {
+  const z = await readZip(zip);
+  if (z.items.length === 0) return null;
+  const old = await store.list();
+  await store.add(z.items);
+  for (const p of old) {
+    await store.remove(p.id);
+    forgetPhotoUrl(p.id);
+  }
+  if (z.back) await store.setBack(z.back);
+  return z.items.length;
+}
+
+/** Fetches + decrypts photos.bin with the password, replaces the photos and remembers the derived key and the bundle version. */
+export async function unlockBundle(store: PhotoStore, password: string, loadVault: LoadVault, keys: KeyVault = idbKeyVault): Promise<UnlockResult> {
   try {
     const bundle = await loadVault();
     if (!bundle) return { ok: false, reason: 'unavailable' };
-    const z = await readZip(await decryptVault(bundle, password));
-    if (z.items.length > 0) await store.add(z.items);
-    if (z.back) await store.setBack(z.back);
-    const all = await store.list();
-    if (z.items.length > 0) preselectPhotosAfterImport(all.length, (n) => pairOptions(n).length > 0);
-    if (z.items.length === 0 && !z.back) return { ok: false, reason: 'error' };
-    savePhotoPrefs({ unlocked: true });
-    return { ok: true, photos: all.length };
+    const key = await deriveVaultKey(bundle, password);
+    const n = await importZip(store, await decryptVaultWithKey(bundle, key));
+    if (n === null) return { ok: false, reason: 'error' };
+    try {
+      await keys.save(key);
+    } catch {
+      /* no key storage: the next new bundle asks for the password again */
+    }
+    savePhotoPrefs({ unlocked: true, bundleHash: await bundleHash(bundle) });
+    return { ok: true, photos: n };
   } catch (e) {
     return { ok: false, reason: e instanceof WrongPasswordError ? 'wrong' : e instanceof BadBundleError ? 'unavailable' : 'error' };
+  }
+}
+
+/**
+ * On start (online): when the server's photos.bin differs from the imported one, re-imports it with the stored key.
+ * 'needs-password': changed, but no usable key (older device, or the password / salt changed): ask once.
+ */
+export type RefreshResult = 'offline' | 'current' | 'updated' | 'needs-password';
+export async function refreshBundle(store: PhotoStore, loadVault: LoadVault, keys: KeyVault = idbKeyVault): Promise<RefreshResult> {
+  try {
+    const bundle = await loadVault();
+    if (!bundle) return 'offline';
+    const hash = await bundleHash(bundle);
+    if (hash === loadPhotoPrefs().bundleHash) return 'current';
+    const key = await keys.load().catch(() => null);
+    if (!key) return 'needs-password';
+    try {
+      const n = await importZip(store, await decryptVaultWithKey(bundle, key));
+      if (n === null) return 'offline';
+    } catch (e) {
+      return e instanceof WrongPasswordError ? 'needs-password' : 'offline';
+    }
+    savePhotoPrefs({ bundleHash: hash });
+    return 'updated';
+  } catch {
+    return 'offline';
   }
 }

@@ -24,6 +24,7 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Graj' }));
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(16);
     await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Menu główne' }));
     expect(screen.getByRole('radio', { name: /Średni/ })).toBeChecked();
   });
 });
@@ -35,6 +36,7 @@ describe('App versus', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Graj' }));
     expect(screen.getByRole('status', { name: 'Ty 0 : 0 Komputer' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Menu główne' }));
     expect(screen.getByRole('button', { name: 'Z przeciwnikiem' })).toHaveAttribute('aria-pressed', 'true');
   });
 });

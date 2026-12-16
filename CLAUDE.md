@@ -19,18 +19,18 @@ Vite + React + TypeScript (strict), Vitest + @testing-library/react, ESLint, PWA
   - `rng.ts` seeded PRNG + shuffle; `deck.ts` createDeck + emoji SYMBOLS
   - `reducer.ts` game state reducer (flip / hideMismatch / restart), elapsedMs
   - `layout.ts` scatter layout (positions + rotations)
-- `src/features/<name>/` - UI features (currently `play/`: table, cards, game screen). New features (menu, best scores, sound) go here.
+- `src/features/<name>/` - UI features (play, menu, photos, scores, sound, versus).
 - `src/texts.ts` - ALL user-visible Polish strings.
 - `src/test/setup.ts` - vitest setup.
 
 ## HARD requirement: scattered cards
 Cards lie scattered on a table like in real life: random positions with slight random rotation (about +-15 deg). NOT a grid. No card may overlap another enough to hide it (each fully tappable; small gaps OK), all fully inside the visible table area for the current viewport. Layout is recomputed on resize/orientation change while keeping relative placement stable (normalized anchors passed back into `scatterLayout`). If cards do not fit, card size shrinks. Do not replace this with a grid.
 
-## Photo level ("Moje zdjęcia") and scrollable table
-- `src/features/photos/`: PhotosScreen (import, grid, pair chips, Graj), SheetDialog ("Arkusz z kartami": rows x cols, trim, rotate, cut-line preview), `store.ts` (IndexedDB `memory-photos-v1`, on-device only), `zip.ts` (fflate), `geometry.ts`, `subset.ts`, `image.ts` (browser canvas helpers, mocked in tests), `urls.ts` (object-URL cache). Photo scores/tally use key `zdjecia-<pairs>`.
-- ALL cards are square (`CARD_ASPECT = 1` in layout.ts), like the real ones; photos use `createPhotoDeck`. The table scrolls when cards would be narrower than `MIN_CARD_WIDTH` (`scatterScrollable`); `followFlips` scrolls the bot's flips into view.
-- Own card back: `store.ts` getBack/setBack (object store `back`, DB v2), `prefs.ts` (backAll, lastIsPhotos, one-time preselect after first import), `useCardBack`; zip entries named tyl*/back* become the back (`splitBack`). Default back is our own CSS design with "Louiks" (styles.css `.card__back`).
-- Menu tile "Moje karty 🔒" (MenuScreen): unlocks photos.bin in place (`photos/bundle.ts` unlockBundle, pref `unlocked`), then selects the tile; Graj starts the photo level directly (`onPlayPhotos`). "Moje zdjęcia" stays for managing photos/back.
+## Card sets (Emotikony / Zdjęcia) and game menu
+- Menu has a two-way switch Emotikony / Zdjęcia (pref `cardSet` in `memory.photoprefs.v1`). All 5 levels work with both sets; photo games use records/tally keys `zdjecia-<pairs>`. Photo cards are square; the table scrolls when needed (`scatterScrollable`, `followFlips`).
+- `src/features/photos/`: `bundle.ts` (unlockBundle, refreshBundle), `vault.ts` (photos.bin crypto), `vaultkey.ts` (derived CryptoKey in IndexedDB `memory-vault-v1`, never the password), `store.ts` (IndexedDB `memory-photos-v1`), `prefs.ts`, `useCardBack.ts` (back `tyl` from the bundle for photos, default Louiks back for emoji), `image.ts`, `zip.ts`, `subset.ts`, `urls.ts`. There is NO import / delete UI any more.
+- Zdjęcia while locked shows the inline password field ("Odblokuj"); unlock replaces the stored photos (add new, remove old) and keeps the derived key + bundle SHA-256. On every menu visit (online) photos.bin is revalidated (`cache: no-cache`); a different hash re-imports silently with the stored key; no usable key -> password asked once. `scripts/make-photos-bin.mjs` is deterministic (fixed salt, IV from plaintext hash, fixed zip mtime) so unchanged tiles give a byte-identical bin and the key stays valid across deploys. Devices that already have photos in IndexedDB count as unlocked.
+- In-game: one HUD "Menu" button opens `GameMenu` (Wznów grę / Rozdaj ponownie / Menu główne); the clock, mismatch flip-back and bot pause while open (`useGame` `paused`).
 - NEVER commit, bundle or deploy photos (owner's are copyrighted, kept in ../memory-solo-private). `.gitignore` blocks *.jpg/*.zip etc. Before merge/deploy check `git ls-files` and `dist/` for images.
 
 ## Rules

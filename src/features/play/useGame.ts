@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { chooseBotFlip } from '../../game/bot';
 import { createDeck, createPhotoDeck, type PhotoRef } from '../../game/deck';
 import { elapsedMs, gameReducer, initGame, MISMATCH_DELAY_MS } from '../../game/reducer';
@@ -18,31 +18,50 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 export const BOT_FLIP_DELAY_MS = 700;
 
 /** Wires the pure reducer to timers: mismatch flip-back and the running clock. */
-export function useGame(initialDifficulty: DifficultyId = 'latwy', initialVersus = false, photos?: PhotoSpec) {
+export function useGame(initialDifficulty: DifficultyId = 'latwy', initialVersus = false, photos?: PhotoSpec, paused = false) {
   const [difficulty, setDifficulty] = useState<DifficultyId>(initialDifficulty);
   const [seed, setSeed] = useState(newSeed);
   const [state, dispatch] = useReducer(gameReducer, undefined, () => initGame(dealDeck(initialDifficulty, photos, seed), initialVersus));
   const [now, setNow] = useState(() => Date.now());
+  // Pause: the clock, the mismatch flip-back and the computer all stop; the time spent paused is not counted.
+  const pausedAt = useRef<number | null>(null);
+  const [frozenAt, setFrozenAt] = useState<number | null>(null);
+  const [pausedTotal, setPausedTotal] = useState(0);
+  const started = state.startedAt !== null;
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- mirror the pause flag into the frozen clock */
+    if (paused) {
+      pausedAt.current = Date.now();
+      setFrozenAt(pausedAt.current);
+    } else if (pausedAt.current !== null) {
+      const spent = started ? Date.now() - pausedAt.current : 0;
+      pausedAt.current = null;
+      setFrozenAt(null);
+      setPausedTotal((t) => t + spent);
+      setNow(Date.now());
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [paused, started]);
 
   useEffect(() => {
-    if (!state.pendingMismatch) return;
+    if (!state.pendingMismatch || paused) return;
     const t = setTimeout(() => dispatch({ type: 'hideMismatch' }), MISMATCH_DELAY_MS);
     return () => clearTimeout(t);
-  }, [state.pendingMismatch]);
+  }, [state.pendingMismatch, paused]);
 
   useEffect(() => {
-    if (state.phase !== 'playing') return;
+    if (state.phase !== 'playing' || paused) return;
     const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
-  }, [state.phase]);
+  }, [state.phase, paused]);
 
   // Computer turn: one flip per timer tick; every state change re-arms (or, on restart/unmount, clears) the timer.
   const botTurn = state.versus && state.currentPlayer === 1 && state.phase !== 'won';
   useEffect(() => {
-    if (!botTurn || state.pendingMismatch) return;
+    if (!botTurn || state.pendingMismatch || paused) return;
     const t = setTimeout(() => dispatch({ type: 'flip', cardId: chooseBotFlip(state, seed), now: Date.now() }), BOT_FLIP_DELAY_MS);
     return () => clearTimeout(t);
-  }, [botTurn, state, seed]);
+  }, [botTurn, state, seed, paused]);
 
   const flip = useCallback(
     (cardId: number) => {
@@ -56,8 +75,9 @@ export function useGame(initialDifficulty: DifficultyId = 'latwy', initialVersus
     const s = newSeed();
     setDifficulty(d);
     setSeed(s);
+    setPausedTotal(0);
     dispatch({ type: 'restart', deck: dealDeck(d, photos, s), versus: state.versus });
   }, [state.versus, photos]);
 
-  return { state, seed, difficulty, elapsed: elapsedMs(state, now), flip, start, locked: botTurn };
+  return { state, seed, difficulty, elapsed: Math.max(0, elapsedMs(state, paused && frozenAt !== null ? frozenAt : now) - pausedTotal), flip, start, locked: botTurn };
 }

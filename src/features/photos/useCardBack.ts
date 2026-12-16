@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { loadPhotoPrefs } from './prefs';
 import { createPhotoStore } from './store';
 
-/** Object URL of the owner's card back, or null (none set, not wanted on this level, or no IndexedDB). */
-export function useCardBack(photoLevel: boolean): string | null {
+/** Object URL of the imported card back (tyl from the bundle) for the photo set; null for emoji cards (default Louiks back). */
+export function useCardBack(photoSet: boolean): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (!photoLevel && !loadPhotoPrefs().backAll) return;
+    if (!photoSet) return;
     let alive = true;
     let made: string | null = null;
     (async () => {
@@ -23,6 +22,6 @@ export function useCardBack(photoLevel: boolean): string | null {
       alive = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [photoLevel]);
+  }, [photoSet]);
   return url;
 }

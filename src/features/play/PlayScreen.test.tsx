@@ -113,7 +113,8 @@ describe('PlayScreen versus mode', () => {
     render(<PlayScreen initialVersus />);
     await humanMismatch(user);
     advance(900);
-    await user.click(screen.getByRole('button', { name: 'Nowa gra' }));
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(screen.getByRole('button', { name: 'Rozdaj ponownie' }));
     expect(screen.getByText('Ty 0')).toHaveAttribute('aria-current', 'true');
     advance(5000);
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(12);
@@ -127,6 +128,7 @@ describe('PlayScreen versus mode', () => {
     const { unmount } = render(<PlayScreen initialVersus onMenu={onMenu} />);
     await humanMismatch(user);
     await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(screen.getByRole('button', { name: 'Menu główne' }));
     expect(onMenu).toHaveBeenCalled();
     unmount();
     expect(vi.getTimerCount()).toBe(0);
@@ -147,7 +149,72 @@ describe('PlayScreen photo level', () => {
   it('deals the photos as square image cards and labels the HUD', async () => {
     const photos = Array.from({ length: 4 }, (_, i) => ({ id: i + 1, url: `blob:${i + 1}` }));
     render(<PlayScreen photos={{ pairs: 4, photos }} />);
-    expect(screen.getByText('Moje zdjęcia · 4 par')).toBeInTheDocument();
+    expect(screen.getByText('Łatwy')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(8);
+  });
+});
+
+describe('PlayScreen game menu', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    vi.setSystemTime(1_000_000);
+  });
+  afterEach(() => vi.useRealTimers());
+  const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+  const click = (el: HTMLElement) => act(() => void fireEvent.click(el));
+
+  it('one Menu button replaces the old icon and opens an overlay with three options', () => {
+    render(<PlayScreen onMenu={() => {}} />);
+    expect(screen.queryByRole('button', { name: 'Nowa gra' })).toBeNull();
+    expect(screen.queryByText('↻')).toBeNull();
+    click(screen.getByRole('button', { name: 'Menu' }));
+    const d = screen.getByRole('dialog', { name: 'Menu gry' });
+    expect(d).toHaveTextContent('Wznów grę');
+    expect(d).toHaveTextContent('Rozdaj ponownie');
+    expect(d).toHaveTextContent('Menu główne');
+    click(screen.getByRole('button', { name: 'Wznów grę' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('pauses the clock while open and does not count the paused time', () => {
+    render(<PlayScreen />);
+    click(screen.getAllByRole('button', { name: 'Zakryta karta' })[0]!);
+    advance(3000);
+    expect(screen.getByText('Czas: 0:03')).toBeInTheDocument();
+    click(screen.getByRole('button', { name: 'Menu' }));
+    advance(60_000);
+    click(screen.getByRole('button', { name: 'Wznów grę' }));
+    advance(1000);
+    expect(screen.getByText('Czas: 0:04')).toBeInTheDocument();
+  });
+
+  it('pauses the computer in versus and resumes it afterwards', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    const deck = createDeck(6, Math.floor(0.1 * 2 ** 32));
+    const ids = (p: number) => deck.filter((c) => c.pairId === p).map((c) => c.id);
+    render(<PlayScreen initialVersus />);
+    const cards = () => screen.getAllByRole('button', { name: /^(Zakryta karta|Karta |Dobrana karta )/ });
+    click(cards()[ids(0)[0]!]!);
+    click(cards()[ids(1)[0]!]!);
+    advance(900);
+    click(screen.getByRole('button', { name: 'Menu' }));
+    advance(10_000);
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(12);
+    click(screen.getByRole('button', { name: 'Wznów grę' }));
+    advance(700);
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(11);
+    vi.restoreAllMocks();
+  });
+
+  it('Rozdaj ponownie deals a new game of the same level and closes the overlay', () => {
+    render(<PlayScreen initialDifficulty="sredni" />);
+    click(screen.getAllByRole('button', { name: 'Zakryta karta' })[0]!);
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(15);
+    click(screen.getByRole('button', { name: 'Menu' }));
+    click(screen.getByRole('button', { name: 'Rozdaj ponownie' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(16);
+    expect(screen.getByText('Średni')).toBeInTheDocument();
+    expect(screen.getByText(/Ruchy: 0/)).toBeInTheDocument();
   });
 });
