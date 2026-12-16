@@ -1,4 +1,4 @@
-import { rotatedRectsOverlap, scatterLayout, suggestCardSize, type ScatterOptions } from './layout';
+import { MIN_CARD_WIDTH, rotatedRectsOverlap, scatterLayout, scatterScrollable, suggestCardSize, type ScatterOptions, type ScatterResult } from './layout';
 import { DIFFICULTIES } from './types';
 
 const TABLES = [
@@ -152,5 +152,46 @@ describe('square cards (aspect 1)', () => {
     const a = scatterLayout(opts(8, TABLES[0]!, 5));
     const b = scatterLayout({ ...opts(8, TABLES[0]!, 5), aspect: undefined });
     expect(b).toEqual(a);
+  });
+});
+
+describe('scatterScrollable (tall table for big decks)', () => {
+  const noOverlap = (r: ScatterResult) => {
+    const rects = r.placements.map((p) => ({ cx: p.cx, cy: p.cy, w: r.cardWidth, h: r.cardHeight, rotation: p.rotation }));
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) expect(rotatedRectsOverlap(rects[i]!, rects[j]!)).toBe(false);
+  };
+
+  it('grows the table for Ekspert (35 pairs) at 375x740 and keeps the minimum card width', () => {
+    const r = scatterScrollable({ count: 70, width: 375, height: 740, seed: 1 });
+    expect(r.tableHeight).toBeGreaterThan(740);
+    expect(r.cardWidth).toBeGreaterThanOrEqual(MIN_CARD_WIDTH);
+    expect(r.placements).toHaveLength(70);
+    noOverlap(r);
+    for (const p of r.placements) {
+      expect(p.cx).toBeGreaterThanOrEqual(0);
+      expect(p.cx).toBeLessThanOrEqual(375);
+      expect(p.cy).toBeGreaterThan(0);
+      expect(p.cy).toBeLessThan(r.tableHeight);
+    }
+  });
+
+  it('keeps the small levels (6, 8, 10 pairs) on the viewport (no scroll) and unchanged', () => {
+    for (const pairs of [6, 8, 10]) {
+      const plain = scatterLayout(opts(pairs, TABLES[2]!, 4));
+      const r = scatterScrollable({ count: pairs * 2, width: 375, height: 740, seed: 4 });
+      expect(r.tableHeight).toBe(740);
+      expect(r.placements).toEqual(plain.placements);
+      expect(r.cardWidth).toBe(plain.cardWidth);
+    }
+  });
+
+  it('works for square photo cards (36 pairs) and keeps anchors stable when the table grows', () => {
+    const a = scatterScrollable({ count: 72, width: 375, height: 740, aspect: 1, seed: 2 });
+    expect(a.cardWidth).toBeGreaterThanOrEqual(MIN_CARD_WIDTH);
+    expect(a.cardHeight).toBeCloseTo(a.cardWidth, 6);
+    noOverlap(a);
+    const b = scatterScrollable({ count: 72, width: 375, height: 740, aspect: 1, seed: 2, anchors: a.placements });
+    expect(b.tableHeight).toBe(a.tableHeight);
+    expect(b.placements.map((p) => [p.u, p.v])).toEqual(a.placements.map((p) => [p.u, p.v]));
   });
 });

@@ -210,3 +210,40 @@ export function scatterLayout(options: ScatterOptions): ScatterResult {
     if (scale < 1e-3) throw new Error('scatterLayout: table too small');
   }
 }
+
+/** Smallest card width that is still comfortable to tap on a phone; bigger decks scroll instead of shrinking. */
+export const MIN_CARD_WIDTH = 52;
+
+export interface ScrollableResult extends ScatterResult {
+  /** Height of the (possibly taller than the viewport) table; equals the viewport height when nothing scrolls. */
+  tableHeight: number;
+}
+
+export type ScrollableOptions = Omit<ScatterOptions, 'cardWidth' | 'cardHeight'>;
+
+const GROW = 1.06;
+
+/**
+ * Like `scatterLayout` with a card size suggested for the viewport, but never shrinks cards below
+ * MIN_CARD_WIDTH: instead the table grows taller (width stays the viewport width, so only vertical scrolling).
+ * When the cards fit the viewport this is exactly `scatterLayout` (tableHeight === height).
+ */
+export function scatterScrollable(options: ScrollableOptions): ScrollableResult {
+  const aspect = options.aspect ?? CARD_ASPECT;
+  const size = suggestCardSize(options.count, options.width, options.height, aspect);
+  const base = { ...options, cardWidth: size.width, cardHeight: size.height };
+  const plain = scatterLayout(base);
+  if (plain.cardWidth >= MIN_CARD_WIDTH || options.count <= 0) return { ...plain, tableHeight: options.height };
+
+  const cw = MIN_CARD_WIDTH;
+  const ch = MIN_CARD_WIDTH / aspect;
+  // Start from an area estimate (~42% fill) and grow until the scatter fits without shrinking.
+  let height = Math.max(options.height, Math.ceil((options.count * cw * ch) / (0.42 * options.width)));
+  for (let i = 0; i < 200; i++) {
+    const o: Resolved = { gap: 4, margin: 4, maxRotation: 15, ...options, width: options.width, height, cardWidth: cw, cardHeight: ch };
+    const placements = attempt(o, cw, ch);
+    if (placements) return { placements, cardWidth: cw, cardHeight: ch, scale: 1, tableHeight: height };
+    height = Math.ceil(height * GROW);
+  }
+  throw new Error('scatterScrollable: could not fit the cards');
+}
