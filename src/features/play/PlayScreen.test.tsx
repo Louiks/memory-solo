@@ -24,7 +24,7 @@ describe('PlayScreen', () => {
     expect(cards).toHaveLength(12);
     await userEvent.click(cards[0]!);
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(11);
-    expect(screen.getByText(/Ruchy: 0/)).toBeInTheDocument();
+    expect(screen.getByText(/Ruchy 0/)).toBeInTheDocument();
   });
 });
 
@@ -57,6 +57,8 @@ describe('PlayScreen versus mode', () => {
     render(<PlayScreen initialVersus />);
     expect(screen.getByRole('status', { name: 'Ty 0 : 0 Komputer' })).toBeInTheDocument();
     expect(screen.getByText('Ty 0')).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('status', { name: 'Ty 0 : 0 Komputer' })).toHaveClass('hud__pill');
+    expect(screen.getByRole('status', { name: 'Ty 0 : 0 Komputer' })).toHaveAttribute('data-turn', '0');
     expect(screen.getByText('0', { selector: '.hud__player--bot' })).not.toHaveAttribute('aria-current');
   });
 
@@ -65,6 +67,7 @@ describe('PlayScreen versus mode', () => {
     render(<PlayScreen initialVersus />);
     await humanMismatch(user);
     expect(screen.getByText('0', { selector: '.hud__player--bot' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('status', { name: /Ty 0 : 0/ })).toHaveAttribute('data-turn', '1');
     advance(900); // mismatch delay, cards flip back
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(12);
     expect(cardButtons().every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
@@ -223,6 +226,6 @@ describe('PlayScreen game menu', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(16);
     expect(screen.getByText('Średni')).toBeInTheDocument();
-    expect(screen.getByText(/Ruchy: 0/)).toBeInTheDocument();
+    expect(screen.getByText(/Ruchy 0/)).toBeInTheDocument();
   });
 });

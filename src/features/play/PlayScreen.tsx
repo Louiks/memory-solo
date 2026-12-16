@@ -47,17 +47,17 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
       <header className="hud">
         <span className="hud__level sr-only">{texts.difficulty[difficulty]}</span>
         {state.versus ? (
-          <span className="hud__score" role="status" aria-label={texts.versus.score(state.pairs[0], state.pairs[1])}>
+          <span className="hud__pill hud__pill--versus" data-turn={state.currentPlayer} role="status" aria-label={texts.versus.score(state.pairs[0], state.pairs[1])}>
             <span className={`hud__player hud__player--you${state.currentPlayer === 0 ? ' hud__player--active' : ''}`} aria-current={state.currentPlayer === 0 ? 'true' : undefined}>
               {texts.versus.you} {state.pairs[0]}
             </span>
-            {' : '}
+            <span className="hud__sep" aria-hidden="true">:</span>
             <span className={`hud__player hud__player--bot${state.currentPlayer === 1 ? ' hud__player--active' : ''}`} aria-current={state.currentPlayer === 1 ? 'true' : undefined}>
               {state.pairs[1]} <span aria-hidden="true">{texts.versus.computerIcon}</span>
             </span>
           </span>
         ) : (
-          <span className="hud__stat">{texts.hud.moves}: {state.moves}</span>
+          <span className="hud__pill hud__pill--solo">{texts.hud.moves} {state.moves}</span>
         )}
         <span className="hud__stat" aria-label={`${texts.hud.time}: ${formatTime(elapsed)}`}><span aria-hidden="true">{texts.hud.timeIcon} {formatTime(elapsed)}</span></span>
         <SoundToggle />
