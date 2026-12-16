@@ -35,5 +35,6 @@ Cards lie scattered on a table like in real life: random positions with slight r
 ## Deploy (GitHub Pages)
 - Repo: https://github.com/Louiks/memory-solo (public). Live: https://louiks.github.io/memory-solo/
 - Vite `base` is `/memory-solo/`; the PWA manifest `start_url`/`scope`/`id` use the same base, so the service worker is scoped to it. Change `BASE` in `vite.config.ts` if the repo is renamed.
-- `.github/workflows/deploy.yml`: on push to `main` -> `npm ci`, lint, test, build, then `upload-pages-artifact` + `deploy-pages`. Pages source is "GitHub Actions".
+- Workflow lives in `ci/deploy.yml` (not yet active: the gh token lacks the `workflow` scope, GitHub rejects pushes touching `.github/workflows`). To activate: `gh auth refresh -s workflow`, then `git mv ci/deploy.yml .github/workflows/deploy.yml`, enable Pages source "GitHub Actions" (`gh api -X PUT repos/Louiks/memory-solo/pages -f build_type=workflow`), push. Workflow: `npm ci`, lint, test, build, `upload-pages-artifact` + `deploy-pages`.
+- Interim deploy (current): `npm run deploy:gh` builds and force-pushes `dist` to the `gh-pages` branch; Pages source is that branch.
 - Push after every green commit; check with `gh run list` / `gh run watch`.
