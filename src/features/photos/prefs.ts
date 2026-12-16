@@ -8,9 +8,11 @@ export interface PhotoPrefs {
   lastIsPhotos: boolean;
   /** The one-time preselection after the first import has already happened. */
   preselected: boolean;
+  /** The password bundle (photos.bin) was unlocked on this device: never ask for the password again. */
+  unlocked: boolean;
 }
 
-export const DEFAULT_PREFS: PhotoPrefs = { backAll: true, lastIsPhotos: false, preselected: false };
+export const DEFAULT_PREFS: PhotoPrefs = { backAll: true, lastIsPhotos: false, preselected: false, unlocked: false };
 
 const store = (): Storage | null => {
   try {
@@ -27,6 +29,7 @@ export function loadPhotoPrefs(): PhotoPrefs {
       backAll: typeof o?.backAll === 'boolean' ? o.backAll : DEFAULT_PREFS.backAll,
       lastIsPhotos: o?.lastIsPhotos === true,
       preselected: o?.preselected === true,
+      unlocked: o?.unlocked === true,
     };
   } catch {
     return { ...DEFAULT_PREFS };

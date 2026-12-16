@@ -29,6 +29,7 @@ export function App() {
       <MenuScreen
         onPlay={(level) => setSession({ kind: 'level', level, versus: loadMode() === 'versus', key: nextKey() })}
         onPhotos={() => setScreen('photos')}
+        onPlayPhotos={(spec) => setSession({ kind: 'photos', spec, versus: loadMode() === 'versus', key: nextKey() })}
       />
     );
   }

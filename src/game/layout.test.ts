@@ -110,9 +110,9 @@ describe('scatterLayout fallback and stability', () => {
 });
 
 describe('suggestCardSize', () => {
-  it('returns portrait cards (taller than wide) scaled to the table, capped', () => {
+  it('returns square cards scaled to the table, capped', () => {
     const s = suggestCardSize(12, 360, 640);
-    expect(s.height).toBeGreaterThan(s.width);
+    expect(s.height).toBe(s.width);
     expect(suggestCardSize(4, 2000, 2000).width).toBeLessThanOrEqual(160);
   });
 });
@@ -131,11 +131,12 @@ describe('35 pairs (ekspert) card size', () => {
 });
 
 describe('square cards (aspect 1)', () => {
-  it('suggestCardSize honours the aspect and keeps the default portrait', () => {
+  it('suggestCardSize defaults to square and still honours an explicit aspect', () => {
     const sq = suggestCardSize(24, 360, 640, 1);
     expect(sq.width).toBe(sq.height);
-    const def = suggestCardSize(24, 360, 640);
-    expect(def.width / def.height).toBeCloseTo(0.72, 1);
+    expect(suggestCardSize(24, 360, 640)).toEqual(sq);
+    const portrait = suggestCardSize(24, 360, 640, 0.72);
+    expect(portrait.height).toBeGreaterThan(portrait.width);
   });
   it('scatterLayout derives a square card from `aspect` and still never overlaps or leaves the table', () => {
     for (const pairs of [4, 12, 18]) {
@@ -148,10 +149,11 @@ describe('square cards (aspect 1)', () => {
       }
     }
   });
-  it('leaves portrait layouts unchanged when aspect is omitted', () => {
-    const a = scatterLayout(opts(8, TABLES[0]!, 5));
-    const b = scatterLayout({ ...opts(8, TABLES[0]!, 5), aspect: undefined });
+  it('is square when aspect is omitted', () => {
+    const a = scatterLayout({ count: 16, width: 360, height: 640, cardWidth: 60, seed: 5 });
+    const b = scatterLayout({ count: 16, width: 360, height: 640, cardWidth: 60, aspect: 1, seed: 5 });
     expect(b).toEqual(a);
+    expect(a.cardHeight).toBeCloseTo(a.cardWidth, 6);
   });
 });
 

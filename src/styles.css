@@ -36,7 +36,7 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
 .card__body, .card__inner { position: absolute; inset: 0; display: block; }
 .card__inner { transform-style: preserve-3d; transition: transform .42s cubic-bezier(.3,.7,.3,1); }
 .card--up .card__inner, .card--matched .card__inner { transform: rotateY(180deg); }
-.card__back, .card__face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10%/7%; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 1px 3px 5px rgba(0,0,0,.45), 0 0 1px rgba(0,0,0,.6); }
+.card__back, .card__face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 8%; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 1px 3px 5px rgba(0,0,0,.45), 0 0 1px rgba(0,0,0,.6); }
 .card__face { background: linear-gradient(160deg, #fffdf4, var(--cream) 60%, #efe3c2); border: 2px solid #d8c9a3; transform: rotateY(180deg); line-height: 1; color: #3a2a14; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 /* Original back (own design): off-white card, bold rounded blue "Louiks" repeated in dense diagonal rows (~35deg) edge to edge. */
 .card__back {
@@ -49,7 +49,7 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
 .card--matched .card__body { animation: pulse .5s ease-out; }
 .card--matched .card__face { border-color: #ffd54a; box-shadow: 0 0 0 2px #ffd54a, 0 0 10px 2px rgba(255,213,74,.75), 1px 3px 5px rgba(0,0,0,.45); }
 .card__check { position: absolute; top: 4%; right: 6%; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; background: #2e9d57; color: #fff; font: 700 .4em/1 system-ui, sans-serif; }
-.card--matched .card__body::after { content: ''; position: absolute; inset: -2px; border-radius: 10%/7%; box-shadow: 0 0 14px 4px rgba(255,224,130,.9); opacity: 0; animation: glow .6s ease-out; pointer-events: none; }
+.card--matched .card__body::after { content: ''; position: absolute; inset: -2px; border-radius: 8%; box-shadow: 0 0 14px 4px rgba(255,224,130,.9); opacity: 0; animation: glow .6s ease-out; pointer-events: none; }
 .card--shake .card__body { animation: shake .4s ease-in-out .4s; }
 @keyframes deal { from { translate: var(--dx, 0) var(--dy, 0); opacity: 0; } 15% { opacity: 1; } }
 @keyframes pulse { 40% { transform: scale(1.12); } }
@@ -71,8 +71,7 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
 
 .table__field { position: relative; width: 100%; }
 .table__more { position: absolute; left: 0; right: 0; bottom: 0; height: 36px; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.45)); }
-.card--square .card__back, .card--square .card__face { border-radius: 8%; }
-.card--square .card__face { overflow: hidden; padding: 0; border-width: 3px; }
+.card__face { overflow: hidden; padding: 0; border-width: 3px; }
 .card__photo { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; pointer-events: none; user-select: none; -webkit-user-drag: none; }
 
 /* Photos */
@@ -109,3 +108,6 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
 .photos__check input { width: 22px; height: 22px; }
 .menu__photos--active { border-color: #ffd54a; background: #fff1b8; color: #3a2a14; box-shadow: 0 0 0 3px #ffd54a; }
 .photos__pw { min-height: 48px; padding: 0 12px; border-radius: 14px; border: 2px solid var(--cream); background: #fff; color: #3a2a14; font: inherit; width: 11em; }
+.menu__unlock { display: flex; flex-wrap: wrap; gap: 8px; width: min(100%, 420px); align-items: center; }
+.menu__unlock .photos__pw { flex: 1 1 160px; }
+.menu__unlock .photos__msg { flex-basis: 100%; margin: 0; }

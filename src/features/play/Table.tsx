@@ -11,19 +11,17 @@ interface TableProps {
   onFlip: (cardId: number) => void;
   /** Table is not tappable (computer's turn). */
   locked?: boolean;
-  /** Square photo cards instead of portrait cards. */
-  square?: boolean;
   /** Computer's turn: scroll every card it flips into view. */
   followFlips?: boolean;
   /** Owner's own card back (object URL); default back when absent. */
   backUrl?: string | null;
 }
 
-export function Table({ cards, seed, onFlip, locked = false, square = false, followFlips = false, backUrl = null }: TableProps) {
+export function Table({ cards, seed, onFlip, locked = false, followFlips = false, backUrl = null }: TableProps) {
   const [ref, size] = useElementSize<HTMLDivElement>();
   const count = cards.length;
   const dealKey = `${seed}:${count}`;
-  const sizeKey = `${dealKey}:${square}:${size.width}x${size.height}`;
+  const sizeKey = `${dealKey}:${size.width}x${size.height}`;
   const [scrollTop, setScrollTop] = useState(0);
 
   // Derived state: relayout when the table size or the deal changes. The previous layout of the same deal
@@ -32,7 +30,7 @@ export function Table({ cards, seed, onFlip, locked = false, square = false, fol
   if (size.width > 0 && size.height > 0 && stored?.sizeKey !== sizeKey) {
     const anchors: NormPoint[] | undefined =
       stored?.dealKey === dealKey ? stored.result.placements.map((p) => ({ u: p.u, v: p.v })) : undefined;
-    const result = scatterScrollable({ count, width: size.width, height: size.height, aspect: square ? 1 : CARD_ASPECT, seed, anchors });
+    const result = scatterScrollable({ count, width: size.width, height: size.height, aspect: CARD_ASPECT, seed, anchors });
     setStored({ sizeKey, dealKey, result });
   }
   const layout = stored?.dealKey === dealKey ? { result: stored.result } : null;
@@ -69,7 +67,7 @@ export function Table({ cards, seed, onFlip, locked = false, square = false, fol
           const faceUp = card.status !== 'down';
           const name = card.image ? texts.photoName(card.pairId + 1) : card.symbol;
           const label = card.status === 'matched' ? texts.cardMatched(name) : faceUp ? texts.cardFace(name) : texts.cardBack;
-          const cls = cardClassName(card.status, mismatching, card.owner) + (square ? ' card--square' : '');
+          const cls = cardClassName(card.status, mismatching, card.owner);
           // Deal-in: every card starts at the deck (bottom centre of the table) and slides to its spot.
           const dx = size.width / 2 - cardWidth / 2 - p.left;
           const dy = Math.min(size.height, tableHeight) - cardHeight * 1.2 - p.top;
@@ -85,7 +83,7 @@ export function Table({ cards, seed, onFlip, locked = false, square = false, fol
                   width: cardWidth,
                   height: cardHeight,
                   transform: `rotate(${p.rotation}deg)`,
-                  fontSize: cardWidth * 0.55,
+                  fontSize: cardWidth * 0.6,
                   '--dx': `${dx}px`,
                   '--dy': `${dy}px`,
                   '--i': i,

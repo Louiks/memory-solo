@@ -48,6 +48,10 @@ export const texts = {
     backToMenu: 'Menu',
   },
   photos: {
+    cardsLocked: 'Moje karty 🔒',
+    cards: 'Moje karty',
+    cardsLockedHint: 'Zdjęcia z hasłem',
+    cardsHint: 'Własne zdjęcia',
     menuButton: 'Moje zdjęcia',
     title: 'Moje zdjęcia',
     hudLabel: (pairs: number) => `Moje zdjęcia · ${pairs} par`,

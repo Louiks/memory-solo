@@ -24,9 +24,9 @@ export interface ScatterOptions {
   height: number;
   /** Requested card size in px; shrunk if cards cannot fit. */
   cardWidth: number;
-  /** Requested card height; omit to derive it from `aspect` (default portrait CARD_ASPECT). */
+  /** Requested card height; omit to derive it from `aspect` (default CARD_ASPECT, square). */
   cardHeight?: number;
-  /** width / height of a card; used when `cardHeight` is omitted (1 = square photo cards). */
+  /** width / height of a card; used when `cardHeight` is omitted (default 1 = square). */
   aspect?: number;
   seed: number;
   /** Min free space between cards, px (default 4). */
@@ -59,7 +59,7 @@ export interface ScatterResult {
   scale: number;
 }
 
-export const CARD_ASPECT = 0.72; // width / height
+export const CARD_ASPECT = 1; // width / height: every card is square, like the real ones
 
 function corners(r: RotRect): [number, number][] {
   const a = (r.rotation * Math.PI) / 180;
@@ -102,11 +102,11 @@ export function rotatedRectsOverlap(a: RotRect, b: RotRect): boolean {
   return true;
 }
 
-/** A card size that comfortably fits `count` cards on the table (~40% fill), portrait, capped. */
+/** A card size that comfortably fits `count` cards on the table (~40% fill), square, capped. */
 export function suggestCardSize(count: number, width: number, height: number, aspect = CARD_ASPECT): { width: number; height: number } {
   const n = Math.max(1, count);
   const h = Math.sqrt((width * height * 0.4) / (n * aspect));
-  const cappedH = Math.min(h, 220, (width * 0.4) / aspect);
+  const cappedH = Math.min(h, 160 / aspect, (width * 0.4) / aspect);
   return { width: Math.round(cappedH * aspect), height: Math.round(cappedH) };
 }
 

@@ -5,6 +5,7 @@ import { formatTime } from '../play/format';
 import type { PhotoSpec } from '../play/useGame';
 import { loadScores } from '../scores/scores';
 import { loadMode, loadTally } from '../versus/versus';
+import { readZip } from './bundle';
 import { backPhoto, squarePhoto } from './image';
 import { loadPhotoPrefs, preselectPhotosAfterImport, savePhotoPrefs } from './prefs';
 import { SheetDialog } from './SheetDialog';
@@ -12,7 +13,7 @@ import { createPhotoStore, type NewPhoto, type PhotoStore, type StoredPhoto } fr
 import { clampPairs, MIN_PAIRS, pairOptions } from './subset';
 import { forgetAllPhotoUrls, forgetPhotoUrl, photoUrl } from './urls';
 import { BadBundleError, decryptVault, fetchVault, WrongPasswordError } from './vault';
-import { extractImagesFromZip, isImageName, isZipName, splitBack } from './zip';
+import { isImageName, isZipName } from './zip';
 
 interface Props {
   onPlay: (spec: PhotoSpec) => void;
@@ -66,29 +67,6 @@ export function PhotosScreen({ onPlay, onBack, store: injected, loadVault = fetc
     }
   };
 
-  /** Zip bytes -> card photos plus the back (tyl* / back*); shared by the file import and the password bundle. */
-  const readZip = async (bytes: Uint8Array) => {
-    const { back: zipBack, cards } = splitBack(extractImagesFromZip(bytes));
-    const items: NewPhoto[] = [];
-    let back: NewPhoto | null = null;
-    let failed = cards.length === 0 && !zipBack ? 1 : 0;
-    if (zipBack) {
-      try {
-        back = await backPhoto(new Blob([zipBack.data], { type: zipBack.type }));
-      } catch {
-        failed++;
-      }
-    }
-    for (const img of cards) {
-      try {
-        items.push(await squarePhoto(new Blob([img.data], { type: img.type })));
-      } catch {
-        failed++;
-      }
-    }
-    return { items, back, failed };
-  };
-
   const unlock = async () => {
     if (!password || busy) return;
     setBusy(true);
@@ -100,6 +78,7 @@ export function PhotosScreen({ onPlay, onBack, store: injected, loadVault = fetc
       } else {
         const z = await readZip(await decryptVault(bundle, password));
         setPassword('');
+        savePhotoPrefs({ unlocked: true });
         await save(z.items, z.failed, z.back);
       }
     } catch (e) {

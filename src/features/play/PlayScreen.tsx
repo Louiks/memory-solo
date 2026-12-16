@@ -62,7 +62,7 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
         <SoundToggle />
         <button type="button" className="hud__new" aria-label={texts.newGame} title={texts.newGame} onClick={() => start(difficulty)}>↻</button>
       </header>
-      <Table cards={state.cards} seed={seed} onFlip={flip} locked={locked} followFlips={locked} square={photos !== undefined} backUrl={backUrl} />
+      <Table cards={state.cards} seed={seed} onFlip={flip} locked={locked} followFlips={locked} backUrl={backUrl} />
       {state.phase === 'won' && (
         <WinOverlay
           moves={state.moves}

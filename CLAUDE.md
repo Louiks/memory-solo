@@ -28,8 +28,9 @@ Cards lie scattered on a table like in real life: random positions with slight r
 
 ## Photo level ("Moje zdjęcia") and scrollable table
 - `src/features/photos/`: PhotosScreen (import, grid, pair chips, Graj), SheetDialog ("Arkusz z kartami": rows x cols, trim, rotate, cut-line preview), `store.ts` (IndexedDB `memory-photos-v1`, on-device only), `zip.ts` (fflate), `geometry.ts`, `subset.ts`, `image.ts` (browser canvas helpers, mocked in tests), `urls.ts` (object-URL cache). Photo scores/tally use key `zdjecia-<pairs>`.
-- Photos are square cards (`Table square`, `createPhotoDeck`, `scatterLayout aspect`). The table scrolls when cards would be narrower than `MIN_CARD_WIDTH` (`scatterScrollable`); `followFlips` scrolls the bot's flips into view.
+- ALL cards are square (`CARD_ASPECT = 1` in layout.ts), like the real ones; photos use `createPhotoDeck`. The table scrolls when cards would be narrower than `MIN_CARD_WIDTH` (`scatterScrollable`); `followFlips` scrolls the bot's flips into view.
 - Own card back: `store.ts` getBack/setBack (object store `back`, DB v2), `prefs.ts` (backAll, lastIsPhotos, one-time preselect after first import), `useCardBack`; zip entries named tyl*/back* become the back (`splitBack`). Default back is our own CSS design with "Louiks" (styles.css `.card__back`).
+- Menu tile "Moje karty 🔒" (MenuScreen): unlocks photos.bin in place (`photos/bundle.ts` unlockBundle, pref `unlocked`), then selects the tile; Graj starts the photo level directly (`onPlayPhotos`). "Moje zdjęcia" stays for managing photos/back.
 - NEVER commit, bundle or deploy photos (owner's are copyrighted, kept in ../memory-solo-private). `.gitignore` blocks *.jpg/*.zip etc. Before merge/deploy check `git ls-files` and `dist/` for images.
 
 ## Rules

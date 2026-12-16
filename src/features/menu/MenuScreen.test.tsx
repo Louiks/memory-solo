@@ -53,7 +53,7 @@ describe('MenuScreen', () => {
   });
 
   it('preselects the photo level when the last choice is photos, Graj opens it; picking a level overrides', async () => {
-    savePhotoPrefs({ lastIsPhotos: true });
+    savePhotoPrefs({ lastIsPhotos: true, unlocked: true });
     const onPlay = vi.fn();
     const onPhotos = vi.fn();
     render(<MenuScreen onPlay={onPlay} onPhotos={onPhotos} />);
