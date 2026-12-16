@@ -1,3 +1,4 @@
+import { rememberedCards } from '../../game/reducer';
 import { useEffect, useState } from 'react';
 import { photoLevelId, type DifficultyId } from '../../game/types';
 import { loadScores, recordResult, saveScores } from '../scores/scores';
@@ -41,6 +42,7 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
     // eslint-disable-next-line react-hooks/exhaustive-deps -- record once when the game is won
   }, [state.phase]);
 
+  const remembered = rememberedCards(state);
   useGameSounds(state);
   return (
     <main className="screen">
@@ -59,10 +61,15 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
         ) : (
           <span className="hud__pill hud__pill--solo">{texts.hud.moves} {state.moves}</span>
         )}
+        {state.versus && (
+          <span key={`k${remembered}`} className={`hud__missed hud__known${remembered > 0 ? ' hud__missed--flash' : ''}`} role="status" aria-label={texts.hud.knownLabel(remembered)}>
+            <span aria-hidden="true">{texts.hud.knownIcon} {remembered}</span>
+          </span>
+        )}
         <span key={state.missed} className={`hud__missed${state.missed > 0 ? ' hud__missed--flash' : ''}`} role="status" aria-label={texts.hud.missedLabel(state.missed)}>
           <span aria-hidden="true">{texts.hud.missedIcon} {state.missed}</span>
         </span>
-        <span className="hud__stat" aria-label={`${texts.hud.time}: ${formatTime(elapsed)}`}><span aria-hidden="true">{texts.hud.timeIcon} {formatTime(elapsed)}</span></span>
+        <span className="hud__stat" aria-label={`${texts.hud.time}: ${formatTime(elapsed)}`}><span aria-hidden="true">{formatTime(elapsed)}</span></span>
         <SoundToggle />
         <button type="button" className="hud__menu" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>{texts.gameMenu.open}</button>
       </header>
@@ -83,6 +90,7 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, photos, o
           time={formatTime(elapsed)}
           isRecord={isRecord}
           missed={state.missed}
+          known={state.rememberedMax}
           versus={state.versus ? { outcome: outcomeOf(state.pairs), pairs: state.pairs } : undefined}
           onAgain={() => start(difficulty)}
           onMenu={onMenu ?? (() => start(difficulty))}

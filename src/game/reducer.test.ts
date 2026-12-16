@@ -1,5 +1,5 @@
 import { createDeck } from './deck';
-import { elapsedMs, gameReducer, initGame, MISMATCH_DELAY_MS, type GameState } from './reducer';
+import { elapsedMs, gameReducer, initGame, rememberedCards, MISMATCH_DELAY_MS, type GameState } from './reducer';
 
 const start = (pairs = 3): GameState => initGame(createDeck(pairs, 1));
 const pairOf = (s: GameState, pairId: number) => s.cards.filter((c) => c.pairId === pairId).map((c) => c.id);
@@ -219,5 +219,32 @@ describe('missed pairs', () => {
     expect(s.currentPlayer).toBe(0);
     s = run(s, [a1, c1]); // human: a2 seen -> missed
     expect(s.missed).toBe(1);
+  });
+});
+
+describe('rememberedCards', () => {
+  const s0 = initGame(createDeck(4, 1), true);
+  const f = (s: GameState, id: number) => gameReducer(s, { type: 'flip', cardId: id, now: 1 });
+  const ids = (pairId: number) => s0.cards.filter((c) => c.pairId === pairId).map((c) => c.id) as [number, number];
+  const hide = (s: GameState) => gameReducer(s, { type: 'hideMismatch' });
+
+  it('is 0 at the start', () => {
+    expect(rememberedCards(s0)).toBe(0);
+    expect(s0.rememberedMax).toBe(0);
+  });
+
+  it('counts each newly seen card once, drops by 2 on a match, keeps the max', () => {
+    const [a1, a2] = ids(0);
+    const [b1] = ids(1);
+    let s = f(s0, a1);
+    expect(rememberedCards(s)).toBe(1);
+    s = hide(f(s, b1));
+    expect(rememberedCards(s)).toBe(2);
+    s = f(s, a1); // already seen: no double count
+    expect(rememberedCards(s)).toBe(2);
+    s = f(s, a2);
+    expect(rememberedCards(s)).toBe(1); // matched pair leaves memory (only b1 left)
+    expect(s.rememberedMax).toBe(2);
+    expect(s.matchedPairs).toBe(1);
   });
 });

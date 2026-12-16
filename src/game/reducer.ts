@@ -37,6 +37,8 @@ export interface GameState {
   seen: number[];
   /** Human's missed pairs: first card's partner was already seen and still on the table, yet the second card was not it. */
   missed: number;
+  /** Highest `rememberedCards` reached during the game (versus result). */
+  rememberedMax: number;
 }
 
 export type GameAction =
@@ -59,6 +61,7 @@ export function initGame(deck: Card[], versus = false): GameState {
     pairs: [0, 0],
     seen: [],
     missed: 0,
+    rememberedMax: 0,
   };
 }
 
@@ -69,6 +72,12 @@ export function isMissedPair(seenBefore: readonly number[], cards: readonly Card
   return partner !== undefined && partner.status !== 'matched' && seenBefore.includes(partner.id);
 }
 
+/** Unmatched cards that are in `seen`: how many cards the perfect-memory computer remembers. */
+export function rememberedCards(state: Pick<GameState, 'cards' | 'seen'>): number {
+  const seen = new Set(state.seen);
+  return state.cards.filter((c) => c.status !== 'matched' && seen.has(c.id)).length;
+}
+
 export function elapsedMs(state: GameState, now: number): number {
   if (state.startedAt === null) return 0;
   const end = state.finishedAt ?? now;
@@ -76,6 +85,13 @@ export function elapsedMs(state: GameState, now: number): number {
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
+  const next = step(state, action);
+  if (next === state || next.seen === state.seen) return next;
+  const remembered = rememberedCards(next);
+  return remembered > next.rememberedMax ? { ...next, rememberedMax: remembered } : next;
+}
+
+function step(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'restart':
       return initGame(action.deck, action.versus ?? false);

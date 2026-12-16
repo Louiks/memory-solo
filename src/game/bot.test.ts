@@ -1,6 +1,6 @@
 import { chooseBotFlip } from './bot';
 import { createDeck } from './deck';
-import { gameReducer, initGame, type GameState } from './reducer';
+import { gameReducer, initGame, rememberedCards, type GameState } from './reducer';
 
 const vs = (pairs = 4, seed = 1): GameState => initGame(createDeck(pairs, seed), true);
 const flip = (s: GameState, id: number) => gameReducer(s, { type: 'flip', cardId: id, now: 1 });
@@ -127,5 +127,20 @@ describe('chooseBotFlip', () => {
     }
     // each mismatch reveals at least one new card: at most 2 mismatches per ... bounded by number of cards
     expect(mismatches.size).toBeLessThan(20);
+  });
+});
+
+describe('rememberedCards vs chooseBotFlip', () => {
+  it('matches the seen memory the bot plays from', () => {
+    const base = vs();
+    expect(rememberedCards(base)).toBe(0);
+    const [a1, a2] = ids(base, 0) as [number, number];
+    const b1 = ids(base, 1)[0] as number;
+    const c1 = ids(base, 2)[0] as number;
+    const s = reveal(reveal(base, a1, b1), c1, a2);
+    expect(rememberedCards(s)).toBe(4);
+    const first = chooseBotFlip(s, 3);
+    expect([a1, a2]).toContain(first);
+    expect(chooseBotFlip(flip(s, first), 3)).toBe(pairOf(s, first));
   });
 });

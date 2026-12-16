@@ -12,10 +12,11 @@ export const texts = {
   hud: {
     moves: 'Ruchy',
     time: 'Czas',
-    timeIcon: '⏱',
     missed: 'Przeoczone',
     missedIcon: '👁',
     missedLabel: (n: number) => `Przeoczone pary: ${n}`,
+    knownIcon: '🧠',
+    knownLabel: (n: number) => `Komputer pamięta karty: ${n}`,
   },
   mode: {
     label: 'Tryb gry',
@@ -86,6 +87,7 @@ export const texts = {
     menu: 'Menu',
     newRecord: 'Nowy rekord!',
     missed: (n: number) => `Przeoczone pary: ${n}`,
+    known: (n: number) => `Komputer pamiętał najwięcej: ${n} kart`,
     movesLabel: 'Ruchy',
     timeLabel: 'Czas',
   },

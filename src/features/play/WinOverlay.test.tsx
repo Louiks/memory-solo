@@ -24,4 +24,12 @@ describe('WinOverlay', () => {
     render(<WinOverlay moves={9} time="0:10" isRecord={false} missed={3} onAgain={noop} onMenu={noop} />);
     expect(screen.getByText('Przeoczone pary: 3')).toBeInTheDocument();
   });
+
+  it('shows the remembered cards max in versus only', () => {
+    const { unmount } = render(<WinOverlay moves={9} time="0:10" isRecord={false} missed={0} known={4} versus={{ outcome: 'win', pairs: [3, 1] }} onAgain={noop} onMenu={noop} />);
+    expect(screen.getByText(/Komputer pamiętał najwięcej: 4 kart/)).toBeInTheDocument();
+    unmount();
+    render(<WinOverlay moves={9} time="0:10" isRecord={false} missed={0} known={4} onAgain={noop} onMenu={noop} />);
+    expect(screen.queryByText(/Komputer pamiętał/)).toBeNull();
+  });
 });

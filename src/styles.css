@@ -3,10 +3,10 @@
 html, body, #root { height: 100%; margin: 0; }
 body { font-family: system-ui, sans-serif; background: var(--wood); color: var(--cream); overscroll-behavior: none; touch-action: manipulation; }
 .screen { height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-.hud { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; padding: 8px 6px; white-space: nowrap; background: repeating-linear-gradient(90deg, #6b4423 0 14px, #5e3b1e 14px 16px); font-size: 14px; }
+.hud { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; padding: 8px 4px; white-space: nowrap; background: repeating-linear-gradient(90deg, #6b4423 0 14px, #5e3b1e 14px 16px); font-size: 14px; }
 .hud__level { display: flex; align-items: center; gap: 6px; }
 .hud__stat { font-variant-numeric: tabular-nums; }
-.hud__missed { flex: none; font-variant-numeric: tabular-nums; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: rgba(0,0,0,.25); }
+.hud__missed { flex: none; font-variant-numeric: tabular-nums; font-weight: 700; padding: 2px 5px; border-radius: 999px; background: rgba(0,0,0,.25); }
 .hud__missed--flash { animation: missed-flash .8s ease; }
 @keyframes missed-flash { 0% { background: #ffd54a; color: #3a2a14; } 100% { background: rgba(0,0,0,.25); } }
 @media (prefers-reduced-motion: reduce) { .hud__missed--flash { animation: none; } }
@@ -95,3 +95,4 @@ body { font-family: system-ui, sans-serif; background: var(--wood); color: var(-
 .menu__unlock { display: flex; flex-wrap: wrap; gap: 8px; width: min(100%, 420px); align-items: center; }
 .menu__unlock .photos__pw { flex: 1 1 160px; }
 .menu__unlock .photos__msg { flex-basis: 100%; margin: 0; }
+@media (max-width: 380px) { .hud__player { padding: 4px 4px; } .hud button.hud__menu { padding: 10px 8px; } }

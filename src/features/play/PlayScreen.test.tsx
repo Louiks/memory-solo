@@ -26,6 +26,7 @@ describe('PlayScreen', () => {
     expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(11);
     expect(screen.getByText(/Ruchy 0/)).toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'Przeoczone pary: 0' })).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: /Komputer pamięta karty/ })).toBeNull();
   });
 });
 
@@ -42,6 +43,11 @@ describe('PlayScreen versus mode', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it('shows the remembered cards chip at 0 in versus', () => {
+    render(<PlayScreen initialVersus />);
+    expect(screen.getByRole('status', { name: 'Komputer pamięta karty: 0' })).toBeInTheDocument();
   });
 
   const setup = () => ({ click: async (el: HTMLElement) => void act(() => fireEvent.click(el)) });
