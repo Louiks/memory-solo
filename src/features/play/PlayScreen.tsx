@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { DifficultyId } from '../../game/types';
+import { photoLevelId, type DifficultyId } from '../../game/types';
 import { loadScores, recordResult, saveScores } from '../scores/scores';
 import { texts } from '../../texts';
 import { formatTime } from './format';
@@ -7,28 +7,31 @@ import { loadTally, outcomeOf, recordOutcome, saveTally } from '../versus/versus
 import { SoundToggle } from '../sound/SoundToggle';
 import { useGameSounds } from '../sound/store';
 import { Table } from './Table';
-import { useGame } from './useGame';
+import { useGame, type PhotoSpec } from './useGame';
 import { WinOverlay } from './WinOverlay';
 
 interface Props {
   initialDifficulty?: DifficultyId;
   /** Play against the computer. */
   initialVersus?: boolean;
+  /** Photo level: cards are the player's photos. */
+  photos?: PhotoSpec;
   onMenu?: () => void;
 }
 
-export function PlayScreen({ initialDifficulty, initialVersus = false, onMenu }: Props = {}) {
-  const { state, seed, difficulty, elapsed, flip, start, locked } = useGame(initialDifficulty, initialVersus);
+export function PlayScreen({ initialDifficulty, initialVersus = false, photos, onMenu }: Props = {}) {
+  const { state, seed, difficulty, elapsed, flip, start, locked } = useGame(initialDifficulty, initialVersus, photos);
+  const levelId = photos ? photoLevelId(photos.pairs) : difficulty;
   const [isRecord, setIsRecord] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync flag with game phase after persisting
     if (state.phase !== 'won') return setIsRecord(false);
     if (state.versus) {
-      saveTally(undefined, recordOutcome(loadTally(), difficulty, outcomeOf(state.pairs)));
+      saveTally(undefined, recordOutcome(loadTally(), levelId, outcomeOf(state.pairs)));
       return setIsRecord(false);
     }
-    const r = recordResult(loadScores(), difficulty, { moves: state.moves, timeMs: Math.max(1, Math.round(elapsed)) });
+    const r = recordResult(loadScores(), levelId, { moves: state.moves, timeMs: Math.max(1, Math.round(elapsed)) });
     if (r.isRecord) saveScores(undefined, r.scores);
     setIsRecord(r.isRecord);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- record once when the game is won
@@ -39,7 +42,7 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, onMenu }:
     <main className="screen">
       <header className="hud">
         {onMenu && <button type="button" className="hud__menu" onClick={onMenu}>{texts.menu.backToMenu}</button>}
-        <span className="hud__level">{texts.difficulty[difficulty]}</span>
+        <span className="hud__level">{photos ? texts.photos.hudLabel(photos.pairs) : texts.difficulty[difficulty]}</span>
         {state.versus ? (
           <span className="hud__score" role="status" aria-label={texts.versus.score(state.pairs[0], state.pairs[1])}>
             <span className={`hud__player hud__player--you${state.currentPlayer === 0 ? ' hud__player--active' : ''}`} aria-current={state.currentPlayer === 0 ? 'true' : undefined}>
@@ -57,7 +60,7 @@ export function PlayScreen({ initialDifficulty, initialVersus = false, onMenu }:
         <SoundToggle />
         <button type="button" className="hud__new" aria-label={texts.newGame} title={texts.newGame} onClick={() => start(difficulty)}>↻</button>
       </header>
-      <Table cards={state.cards} seed={seed} onFlip={flip} locked={locked} />
+      <Table cards={state.cards} seed={seed} onFlip={flip} locked={locked} followFlips={locked} square={photos !== undefined} />
       {state.phase === 'won' && (
         <WinOverlay
           moves={state.moves}

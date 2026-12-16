@@ -4,3 +4,11 @@ dev-dist
 coverage
 *.local
 *.tsbuildinfo
+
+# Copyrighted owner photos must never be committed: keep them outside the repo (../memory-solo-private).
+private/
+tiles/
+*.zip
+*.jpg
+*.jpeg
+*.heic

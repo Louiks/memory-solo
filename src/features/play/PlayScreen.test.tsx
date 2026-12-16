@@ -142,3 +142,12 @@ describe('PlayScreen versus mode', () => {
     expect(localStorage.getItem('memory.scores.v1')).toBeNull();
   });
 });
+
+describe('PlayScreen photo level', () => {
+  it('deals the photos as square image cards and labels the HUD', async () => {
+    const photos = Array.from({ length: 4 }, (_, i) => ({ id: i + 1, url: `blob:${i + 1}` }));
+    render(<PlayScreen photos={{ pairs: 4, photos }} />);
+    expect(screen.getByText('Moje zdjęcia · 4 par')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Zakryta karta' })).toHaveLength(8);
+  });
+});

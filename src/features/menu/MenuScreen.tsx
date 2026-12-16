@@ -7,9 +7,10 @@ import { texts } from '../../texts';
 
 interface Props {
   onPlay: (difficulty: DifficultyId) => void;
+  onPhotos?: () => void;
 }
 
-export function MenuScreen({ onPlay }: Props) {
+export function MenuScreen({ onPlay, onPhotos }: Props) {
   const [selected, setSelected] = useState<DifficultyId>(() => loadLastDifficulty());
   const [scores] = useState(() => loadScores());
   const [tally] = useState(() => loadTally());
@@ -72,6 +73,11 @@ export function MenuScreen({ onPlay }: Props) {
       <button type="button" className="menu__play" onClick={() => onPlay(selected)}>
         {texts.menu.play}
       </button>
+      {onPhotos && (
+        <button type="button" className="menu__photos" onClick={onPhotos}>
+          {texts.photos.menuButton}
+        </button>
+      )}
     </main>
   );
 }

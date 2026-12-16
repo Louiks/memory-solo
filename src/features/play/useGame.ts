@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useReducer, useState } from 'react';
 import { chooseBotFlip } from '../../game/bot';
-import { createDeck } from '../../game/deck';
+import { createDeck, createPhotoDeck, type PhotoRef } from '../../game/deck';
 import { elapsedMs, gameReducer, initGame, MISMATCH_DELAY_MS } from '../../game/reducer';
 import { getDifficulty, type DifficultyId } from '../../game/types';
+
+export interface PhotoSpec {
+  pairs: number;
+  photos: readonly PhotoRef[];
+}
+
+const dealDeck = (d: DifficultyId, photos: PhotoSpec | undefined, seed: number) =>
+  photos ? createPhotoDeck(photos.photos, photos.pairs, seed) : createDeck(getDifficulty(d).pairs, seed);
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 
@@ -10,10 +18,10 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 export const BOT_FLIP_DELAY_MS = 700;
 
 /** Wires the pure reducer to timers: mismatch flip-back and the running clock. */
-export function useGame(initialDifficulty: DifficultyId = 'latwy', initialVersus = false) {
+export function useGame(initialDifficulty: DifficultyId = 'latwy', initialVersus = false, photos?: PhotoSpec) {
   const [difficulty, setDifficulty] = useState<DifficultyId>(initialDifficulty);
   const [seed, setSeed] = useState(newSeed);
-  const [state, dispatch] = useReducer(gameReducer, undefined, () => initGame(createDeck(getDifficulty(initialDifficulty).pairs, seed), initialVersus));
+  const [state, dispatch] = useReducer(gameReducer, undefined, () => initGame(dealDeck(initialDifficulty, photos, seed), initialVersus));
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -48,8 +56,8 @@ export function useGame(initialDifficulty: DifficultyId = 'latwy', initialVersus
     const s = newSeed();
     setDifficulty(d);
     setSeed(s);
-    dispatch({ type: 'restart', deck: createDeck(getDifficulty(d).pairs, s), versus: state.versus });
-  }, [state.versus]);
+    dispatch({ type: 'restart', deck: dealDeck(d, photos, s), versus: state.versus });
+  }, [state.versus, photos]);
 
   return { state, seed, difficulty, elapsed: elapsedMs(state, now), flip, start, locked: botTurn };
 }

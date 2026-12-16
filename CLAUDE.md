@@ -26,6 +26,11 @@ Vite + React + TypeScript (strict), Vitest + @testing-library/react, ESLint, PWA
 ## HARD requirement: scattered cards
 Cards lie scattered on a table like in real life: random positions with slight random rotation (about +-15 deg). NOT a grid. No card may overlap another enough to hide it (each fully tappable; small gaps OK), all fully inside the visible table area for the current viewport. Layout is recomputed on resize/orientation change while keeping relative placement stable (normalized anchors passed back into `scatterLayout`). If cards do not fit, card size shrinks. Do not replace this with a grid.
 
+## Photo level ("Moje zdjęcia") and scrollable table
+- `src/features/photos/`: PhotosScreen (import, grid, pair chips, Graj), SheetDialog ("Arkusz z kartami": rows x cols, trim, rotate, cut-line preview), `store.ts` (IndexedDB `memory-photos-v1`, on-device only), `zip.ts` (fflate), `geometry.ts`, `subset.ts`, `image.ts` (browser canvas helpers, mocked in tests), `urls.ts` (object-URL cache). Photo scores/tally use key `zdjecia-<pairs>`.
+- Photos are square cards (`Table square`, `createPhotoDeck`, `scatterLayout aspect`). The table scrolls when cards would be narrower than `MIN_CARD_WIDTH` (`scatterScrollable`); `followFlips` scrolls the bot's flips into view.
+- NEVER commit, bundle or deploy photos (owner's are copyrighted, kept in ../memory-solo-private). `.gitignore` blocks *.jpg/*.zip etc. Before merge/deploy check `git ls-files` and `dist/` for images.
+
 ## Rules
 - Tests first for logic (TDD); UI gets component tests where sensible.
 - Commit after each green step (typecheck + lint + test + build green). Single-line Conventional Commits, no co-author trailers.
