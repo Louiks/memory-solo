@@ -35,7 +35,7 @@ export interface GameState {
   pairs: [number, number];
   /** Ids of every card that has ever been face up, in order of first reveal. */
   seen: number[];
-  /** Human's missed pairs: first card's partner was already seen and still on the table, yet the second card was not it. */
+  /** Human's missed pairs: a mismatch turn where the partner of the first or the second card was already seen and still on the table. */
   missed: number;
   /** Highest `rememberedCards` reached during the game (versus result). */
   rememberedMax: number;
@@ -65,11 +65,17 @@ export function initGame(deck: Card[], versus = false): GameState {
   };
 }
 
-/** True when flipping `second` after `first` is a missed pair: the partner of `first` was seen earlier (before this turn's second flip) and is not `second`. */
+/**
+ * True when a mismatched turn missed a sure pair: the partner of the first OR of the second card was already seen
+ * (before this turn's flips) and is still unmatched. Counts at most once per turn.
+ */
 export function isMissedPair(seenBefore: readonly number[], cards: readonly CardState[], first: CardState, second: CardState): boolean {
   if (first.pairId === second.pairId) return false;
-  const partner = cards.find((c) => c.pairId === first.pairId && c.id !== first.id);
-  return partner !== undefined && partner.status !== 'matched' && seenBefore.includes(partner.id);
+  const partnerSeen = (card: CardState) => {
+    const partner = cards.find((c) => c.pairId === card.pairId && c.id !== card.id);
+    return partner !== undefined && partner.status !== 'matched' && seenBefore.includes(partner.id);
+  };
+  return partnerSeen(first) || partnerSeen(second);
 }
 
 /** Unmatched cards that are in `seen`: how many cards the perfect-memory computer remembers. */
